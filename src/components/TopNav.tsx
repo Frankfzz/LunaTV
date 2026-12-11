@@ -2,7 +2,7 @@
 
 'use client';
 
-import { Cat, Clover, Film, Home, Radio, Search, Star, Tv } from 'lucide-react';
+import { Bookmark, Cat, Clover, Film, Home, Radio, Search, Star, Tv } from 'lucide-react';
 import Link from 'next/link';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { useEffect, useState } from 'react';
@@ -29,6 +29,7 @@ const TopNav = ({ activePath = '/' }: TopNavProps) => {
     { icon: Tv, label: '剧集', href: '/douban?type=tv' },
     { icon: Cat, label: '动漫', href: '/douban?type=anime' },
     { icon: Clover, label: '综艺', href: '/douban?type=show' },
+    { icon: Bookmark, label: '我的片单', href: '/?tab=favorites' },
   ]);
 
   useEffect(() => {
@@ -59,16 +60,13 @@ const TopNav = ({ activePath = '/' }: TopNavProps) => {
     }
   }, []);
 
-  const currentFullPath = (() => {
-    if (activePath && activePath !== '/') return activePath;
-    const qs = searchParams.toString();
-    return qs ? `${pathname}?${qs}` : pathname;
-  })();
-
   const isItemActive = (href: string) => {
-    if (href === '/') return currentFullPath === '/';
+    const qs = searchParams.toString();
+    const realPath = qs ? `${pathname}?${qs}` : pathname;
+    if (href === '/') return pathname === '/' && searchParams.get('tab') !== 'favorites';
+    if (href === '/?tab=favorites') return pathname === '/' && searchParams.get('tab') === 'favorites';
     const typeMatch = href.match(/type=([^&]+)/)?.[1];
-    const decodedCurrent = decodeURIComponent(currentFullPath);
+    const decodedCurrent = decodeURIComponent(realPath);
     const decodedHref = decodeURIComponent(href);
     return (
       decodedCurrent === decodedHref ||
@@ -79,7 +77,7 @@ const TopNav = ({ activePath = '/' }: TopNavProps) => {
     );
   };
 
-  const isHeroPage = pathname === '/';
+  const isHeroPage = pathname === '/' && searchParams.get('tab') !== 'favorites';
 
   return (
     <header

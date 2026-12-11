@@ -4,6 +4,7 @@
 
 import { ChevronRight } from 'lucide-react';
 import Link from 'next/link';
+import { useSearchParams } from 'next/navigation';
 import { Suspense, useEffect, useState } from 'react';
 
 import {
@@ -26,10 +27,17 @@ import HeroBanner from '@/components/HeroBanner';
 import PageLayout from '@/components/PageLayout';
 import ScrollableRow from '@/components/ScrollableRow';
 import { useSite } from '@/components/SiteProvider';
+import Top10Row from '@/components/Top10Row';
 import VideoCard from '@/components/VideoCard';
 
 function HomeClient() {
-  const [activeTab, setActiveTab] = useState<'home' | 'favorites'>('home');
+  const searchParams = useSearchParams();
+  const urlTab = searchParams.get('tab') === 'favorites' ? 'favorites' : 'home';
+  const [activeTab, setActiveTab] = useState<'home' | 'favorites'>(urlTab);
+
+  useEffect(() => {
+    setActiveTab(urlTab);
+  }, [urlTab]);
   const [hotMovies, setHotMovies] = useState<DoubanItem[]>([]);
   const [hotTvShows, setHotTvShows] = useState<DoubanItem[]>([]);
   const [hotVarietyShows, setHotVarietyShows] = useState<DoubanItem[]>([]);
@@ -194,25 +202,25 @@ function HomeClient() {
       )}
 
       <div
-        className={`px-3 sm:px-10 overflow-visible ${
+        className={`px-4 sm:px-10 lg:px-14 overflow-visible ${
           activeTab === 'home'
-            ? '-mt-6 sm:-mt-12 relative z-20 pb-8'
-            : 'pt-6 md:pt-20 pb-8'
+            ? '-mt-10 sm:-mt-16 relative z-20 pb-10'
+            : 'pt-6 md:pt-24 pb-10'
         }`}
       >
-        {/* 顶部 Tab 切换 */}
-        <div className='mb-6 sm:mb-8 flex justify-center sm:justify-start max-w-[95%] mx-auto'>
+        {/* 移动端保留首页/收藏夹切换，桌面端已整合进顶栏「我的片单」 */}
+        <div className='md:hidden mb-6 flex justify-center'>
           <CapsuleSwitch
             options={[
               { label: '首页', value: 'home' },
-              { label: '收藏夹', value: 'favorites' },
+              { label: '我的片单', value: 'favorites' },
             ]}
             active={activeTab}
             onChange={(value) => setActiveTab(value as 'home' | 'favorites')}
           />
         </div>
 
-        <div className='max-w-[95%] mx-auto'>
+        <div className='max-w-[1440px] mx-auto'>
           {activeTab === 'favorites' ? (
             // 收藏夹视图
             <section className='mb-8'>
@@ -256,18 +264,26 @@ function HomeClient() {
               {/* 继续观看 */}
               <ContinueWatching />
 
+              {/* 网飞招牌 TOP 10 榜单 */}
+              <Top10Row
+                title='今日热播电影榜'
+                items={hotMovies}
+                type='movie'
+                loading={loading}
+              />
+
               {/* 热门电影 */}
               <section className='mb-8'>
-                <div className='mb-4 flex items-center justify-between'>
-                  <h2 className='text-xl font-bold text-gray-800 dark:text-gray-200'>
+                <div className='mb-3 px-1 flex items-center justify-between'>
+                  <h2 className='text-lg sm:text-xl font-bold tracking-tight text-gray-900 dark:text-white'>
                     热门电影
                   </h2>
                   <Link
                     href='/douban?type=movie'
-                    className='flex items-center text-sm text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200'
+                    className='group/more flex items-center text-xs sm:text-sm font-medium text-gray-500 hover:text-[#E50914] dark:text-[#a3a3a3] dark:hover:text-white transition-colors'
                   >
-                    查看更多
-                    <ChevronRight className='w-4 h-4 ml-1' />
+                    探索全部
+                    <ChevronRight className='w-4 h-4 ml-0.5 transition-transform group-hover/more:translate-x-0.5' />
                   </Link>
                 </div>
                 <ScrollableRow>
@@ -306,16 +322,16 @@ function HomeClient() {
 
               {/* 热门剧集 */}
               <section className='mb-8'>
-                <div className='mb-4 flex items-center justify-between'>
-                  <h2 className='text-xl font-bold text-gray-800 dark:text-gray-200'>
+                <div className='mb-3 px-1 flex items-center justify-between'>
+                  <h2 className='text-lg sm:text-xl font-bold tracking-tight text-gray-900 dark:text-white'>
                     热门剧集
                   </h2>
                   <Link
                     href='/douban?type=tv'
-                    className='flex items-center text-sm text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200'
+                    className='group/more flex items-center text-xs sm:text-sm font-medium text-gray-500 hover:text-[#E50914] dark:text-[#a3a3a3] dark:hover:text-white transition-colors'
                   >
-                    查看更多
-                    <ChevronRight className='w-4 h-4 ml-1' />
+                    探索全部
+                    <ChevronRight className='w-4 h-4 ml-0.5 transition-transform group-hover/more:translate-x-0.5' />
                   </Link>
                 </div>
                 <ScrollableRow>
@@ -353,16 +369,16 @@ function HomeClient() {
 
               {/* 每日新番放送 */}
               <section className='mb-8'>
-                <div className='mb-4 flex items-center justify-between'>
-                  <h2 className='text-xl font-bold text-gray-800 dark:text-gray-200'>
-                    新番放送
+                <div className='mb-3 px-1 flex items-center justify-between'>
+                  <h2 className='text-lg sm:text-xl font-bold tracking-tight text-gray-900 dark:text-white'>
+                    今日新番放送
                   </h2>
                   <Link
                     href='/douban?type=anime'
-                    className='flex items-center text-sm text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200'
+                    className='group/more flex items-center text-xs sm:text-sm font-medium text-gray-500 hover:text-[#E50914] dark:text-[#a3a3a3] dark:hover:text-white transition-colors'
                   >
-                    查看更多
-                    <ChevronRight className='w-4 h-4 ml-1' />
+                    探索全部
+                    <ChevronRight className='w-4 h-4 ml-0.5 transition-transform group-hover/more:translate-x-0.5' />
                   </Link>
                 </div>
                 <ScrollableRow>
@@ -428,16 +444,16 @@ function HomeClient() {
 
               {/* 热门综艺 */}
               <section className='mb-8'>
-                <div className='mb-4 flex items-center justify-between'>
-                  <h2 className='text-xl font-bold text-gray-800 dark:text-gray-200'>
+                <div className='mb-3 px-1 flex items-center justify-between'>
+                  <h2 className='text-lg sm:text-xl font-bold tracking-tight text-gray-900 dark:text-white'>
                     热门综艺
                   </h2>
                   <Link
                     href='/douban?type=show'
-                    className='flex items-center text-sm text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200'
+                    className='group/more flex items-center text-xs sm:text-sm font-medium text-gray-500 hover:text-[#E50914] dark:text-[#a3a3a3] dark:hover:text-white transition-colors'
                   >
-                    查看更多
-                    <ChevronRight className='w-4 h-4 ml-1' />
+                    探索全部
+                    <ChevronRight className='w-4 h-4 ml-0.5 transition-transform group-hover/more:translate-x-0.5' />
                   </Link>
                 </div>
                 <ScrollableRow>

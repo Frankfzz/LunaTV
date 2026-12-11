@@ -611,9 +611,9 @@ const VideoCard = forwardRef<VideoCardHandle, VideoCardProps>(function VideoCard
               }}
             >
               <PlayCircleIcon
-                size={50}
-                strokeWidth={0.8}
-                className='text-white fill-transparent transition-all duration-300 ease-out hover:fill-green-500 hover:scale-[1.1]'
+                size={48}
+                strokeWidth={1.2}
+                className='text-white fill-black/40 transition-all duration-300 ease-out hover:fill-[#E50914] hover:text-white hover:scale-[1.12] drop-shadow-xl'
                 style={{
                   WebkitUserSelect: 'none',
                   userSelect: 'none',
@@ -701,7 +701,7 @@ const VideoCard = forwardRef<VideoCardHandle, VideoCardProps>(function VideoCard
           {/* 徽章 */}
           {config.showRating && rate && (
             <div
-              className='absolute top-2 right-2 bg-pink-500 text-white text-xs font-bold w-7 h-7 rounded-full flex items-center justify-center shadow-md transition-all duration-300 ease-out group-hover:scale-110'
+              className='absolute top-2 right-2 bg-black/75 backdrop-blur-md text-[#f5c518] border border-white/15 text-[11px] font-bold px-1.5 py-0.5 rounded shadow-md transition-all duration-300 ease-out group-hover:scale-105'
               style={{
                 WebkitUserSelect: 'none',
                 userSelect: 'none',
@@ -712,13 +712,13 @@ const VideoCard = forwardRef<VideoCardHandle, VideoCardProps>(function VideoCard
                 return false;
               }}
             >
-              {rate}
+              ★ {rate}
             </div>
           )}
 
           {actualEpisodes && actualEpisodes > 1 && (
             <div
-              className='absolute top-2 right-2 bg-green-500 text-white text-xs font-semibold px-2 py-1 rounded-md shadow-md transition-all duration-300 ease-out group-hover:scale-110'
+              className='absolute top-2 right-2 bg-black/75 backdrop-blur-md text-white/95 border border-white/15 text-[11px] font-semibold px-2 py-0.5 rounded shadow-md transition-all duration-300 ease-out group-hover:scale-105'
               style={{
                 WebkitUserSelect: 'none',
                 userSelect: 'none',
@@ -731,7 +731,7 @@ const VideoCard = forwardRef<VideoCardHandle, VideoCardProps>(function VideoCard
             >
               {currentEpisode
                 ? `${currentEpisode}/${actualEpisodes}`
-                : actualEpisodes}
+                : `${actualEpisodes}集`}
             </div>
           )}
 
@@ -758,7 +758,7 @@ const VideoCard = forwardRef<VideoCardHandle, VideoCardProps>(function VideoCard
               }}
             >
               <div
-                className='bg-green-500 text-white text-xs font-bold w-7 h-7 rounded-full flex items-center justify-center shadow-md hover:bg-green-600 hover:scale-[1.1] transition-all duration-300 ease-out'
+                className='bg-black/75 backdrop-blur-md text-white text-xs font-bold w-7 h-7 rounded-full flex items-center justify-center shadow-md border border-white/15 hover:bg-[#E50914] hover:border-[#E50914] hover:scale-[1.1] transition-all duration-300 ease-out'
                 style={{
                   WebkitUserSelect: 'none',
                   userSelect: 'none',
@@ -901,10 +901,10 @@ const VideoCard = forwardRef<VideoCardHandle, VideoCardProps>(function VideoCard
           })()}
         </div>
 
-        {/* 进度条 */}
+        {/* 网飞红播放进度条 */}
         {config.showProgress && progress !== undefined && (
           <div
-            className='mt-1 h-1 w-full bg-gray-200 rounded-full overflow-hidden'
+            className='mt-1.5 h-[3px] w-full bg-gray-300 dark:bg-white/20 rounded-full overflow-hidden'
             style={{
               WebkitUserSelect: 'none',
               userSelect: 'none',
@@ -916,7 +916,7 @@ const VideoCard = forwardRef<VideoCardHandle, VideoCardProps>(function VideoCard
             }}
           >
             <div
-              className='h-full bg-green-500 transition-all duration-500 ease-out'
+              className='h-full bg-[#E50914] transition-all duration-500 ease-out'
               style={{
                 width: `${progress}%`,
                 WebkitUserSelect: 'none',
@@ -933,7 +933,7 @@ const VideoCard = forwardRef<VideoCardHandle, VideoCardProps>(function VideoCard
 
         {/* 标题与来源 */}
         <div
-          className='mt-2 text-center'
+          className='mt-2 text-left px-0.5'
           style={{
             WebkitUserSelect: 'none',
             userSelect: 'none',
@@ -953,7 +953,7 @@ const VideoCard = forwardRef<VideoCardHandle, VideoCardProps>(function VideoCard
             } as React.CSSProperties}
           >
             <span
-              className='block text-sm font-semibold truncate text-gray-900 dark:text-gray-100 transition-colors duration-300 ease-in-out group-hover:text-green-600 dark:group-hover:text-green-400 peer'
+              className='block text-sm font-medium truncate text-gray-900 dark:text-[#e5e5e5] transition-colors duration-200 ease-in-out group-hover:text-[#E50914] dark:group-hover:text-white peer'
               style={{
                 WebkitUserSelect: 'none',
                 userSelect: 'none',
@@ -1004,7 +1004,7 @@ const VideoCard = forwardRef<VideoCardHandle, VideoCardProps>(function VideoCard
               }}
             >
               <span
-                className='inline-block border rounded px-2 py-0.5 border-gray-500/60 dark:border-gray-400/60 transition-all duration-300 ease-in-out group-hover:border-green-500/60 group-hover:text-green-600 dark:group-hover:text-green-400'
+                className='inline-block border rounded px-1.5 py-0.5 text-[11px] border-gray-400/50 dark:border-white/15 transition-all duration-200 ease-in-out group-hover:border-[#E50914]/70 group-hover:text-[#E50914] dark:group-hover:text-white'
                 style={{
                   WebkitUserSelect: 'none',
                   userSelect: 'none',

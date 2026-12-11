@@ -1704,24 +1704,24 @@ function PlayPageClient() {
               <div className='flex justify-center space-x-2 mb-4'>
                 <div
                   className={`w-3 h-3 rounded-full transition-all duration-500 ${loadingStage === 'searching' || loadingStage === 'fetching'
-                    ? 'bg-green-500 scale-125'
+                    ? 'bg-[#E50914] scale-125'
                     : loadingStage === 'preferring' ||
                       loadingStage === 'ready'
-                      ? 'bg-green-500'
+                      ? 'bg-[#E50914]'
                       : 'bg-gray-300'
                     }`}
                 ></div>
                 <div
                   className={`w-3 h-3 rounded-full transition-all duration-500 ${loadingStage === 'preferring'
-                    ? 'bg-green-500 scale-125'
+                    ? 'bg-[#E50914] scale-125'
                     : loadingStage === 'ready'
-                      ? 'bg-green-500'
+                      ? 'bg-[#E50914]'
                       : 'bg-gray-300'
                     }`}
                 ></div>
                 <div
                   className={`w-3 h-3 rounded-full transition-all duration-500 ${loadingStage === 'ready'
-                    ? 'bg-green-500 scale-125'
+                    ? 'bg-[#E50914] scale-125'
                     : 'bg-gray-300'
                     }`}
                 ></div>
@@ -1806,7 +1806,7 @@ function PlayPageClient() {
                     ? router.push(`/search?q=${encodeURIComponent(videoTitle)}`)
                     : router.back()
                 }
-                className='w-full px-6 py-3 bg-gradient-to-r from-green-500 to-emerald-600 text-white rounded-xl font-medium hover:from-green-600 hover:to-emerald-700 transform hover:scale-105 transition-all duration-200 shadow-lg hover:shadow-xl'
+                className='w-full px-6 py-3 bg-gradient-to-r from-green-500 to-emerald-600 text-white rounded-xl font-medium hover:from-[#E50914] hover:to-emerald-700 transform hover:scale-105 transition-all duration-200 shadow-lg hover:shadow-xl'
               >
                 {videoTitle ? '🔍 返回搜索' : '← 返回上页'}
               </button>
@@ -1983,7 +1983,7 @@ function PlayPageClient() {
               {/* 关键信息行 */}
               <div className='flex flex-wrap items-center gap-3 text-base mb-4 opacity-80 flex-shrink-0'>
                 {detail?.class && (
-                  <span className='text-green-600 font-semibold'>
+                  <span className='text-[#E50914] font-semibold'>
                     {detail.class}
                   </span>
                 )}
@@ -2029,7 +2029,7 @@ function PlayPageClient() {
                         rel='noopener noreferrer'
                         className='absolute top-3 left-3'
                       >
-                        <div className='bg-green-500 text-white text-xs font-bold w-8 h-8 rounded-full flex items-center justify-center shadow-md hover:bg-green-600 hover:scale-[1.1] transition-all duration-300 ease-out'>
+                        <div className='bg-[#E50914] text-white text-xs font-bold w-8 h-8 rounded-full flex items-center justify-center shadow-md hover:bg-[#E50914] hover:scale-[1.1] transition-all duration-300 ease-out'>
                           <svg
                             width='16'
                             height='16'
