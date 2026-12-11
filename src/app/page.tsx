@@ -22,6 +22,7 @@ import { DoubanItem } from '@/lib/types';
 
 import CapsuleSwitch from '@/components/CapsuleSwitch';
 import ContinueWatching from '@/components/ContinueWatching';
+import HeroBanner from '@/components/HeroBanner';
 import PageLayout from '@/components/PageLayout';
 import ScrollableRow from '@/components/ScrollableRow';
 import { useSite } from '@/components/SiteProvider';
@@ -182,10 +183,25 @@ function HomeClient() {
   };
 
   return (
-    <PageLayout>
-      <div className='px-2 sm:px-10 py-4 sm:py-8 overflow-visible'>
+    <PageLayout activePath='/'>
+      {/* 首页全屏网飞风 Hero Banner */}
+      {activeTab === 'home' && (
+        <HeroBanner
+          movies={hotMovies}
+          tvShows={hotTvShows}
+          loading={loading}
+        />
+      )}
+
+      <div
+        className={`px-3 sm:px-10 overflow-visible ${
+          activeTab === 'home'
+            ? '-mt-6 sm:-mt-12 relative z-20 pb-8'
+            : 'pt-6 md:pt-20 pb-8'
+        }`}
+      >
         {/* 顶部 Tab 切换 */}
-        <div className='mb-8 flex justify-center'>
+        <div className='mb-6 sm:mb-8 flex justify-center sm:justify-start max-w-[95%] mx-auto'>
           <CapsuleSwitch
             options={[
               { label: '首页', value: 'home' },
@@ -488,7 +504,7 @@ function HomeClient() {
           }}
         >
           <div
-            className='w-full max-w-md rounded-xl bg-white p-6 shadow-xl dark:bg-gray-900 transform transition-all duration-300 hover:shadow-2xl'
+            className='w-full max-w-md rounded-xl bg-white p-6 shadow-2xl dark:bg-[#181818] border border-black/5 dark:border-white/10 transform transition-all duration-300'
             onTouchMove={(e) => {
               // 允许公告内容区域正常滚动，阻止事件冒泡到外层
               e.stopPropagation();
@@ -498,7 +514,7 @@ function HomeClient() {
             }}
           >
             <div className='flex justify-between items-start mb-4'>
-              <h3 className='text-2xl font-bold tracking-tight text-gray-800 dark:text-white border-b border-green-500 pb-1'>
+              <h3 className='text-2xl font-bold tracking-tight text-gray-800 dark:text-white border-b-2 border-[#E50914] pb-1'>
                 提示
               </h3>
               <button
@@ -508,16 +524,16 @@ function HomeClient() {
               ></button>
             </div>
             <div className='mb-6'>
-              <div className='relative overflow-hidden rounded-lg mb-4 bg-green-50 dark:bg-green-900/20'>
-                <div className='absolute inset-y-0 left-0 w-1.5 bg-green-500 dark:bg-green-400'></div>
-                <p className='ml-4 text-gray-600 dark:text-gray-300 leading-relaxed'>
+              <div className='relative overflow-hidden rounded-lg mb-4 bg-red-50/70 dark:bg-white/5 p-3'>
+                <div className='absolute inset-y-0 left-0 w-1.5 bg-[#E50914]'></div>
+                <p className='ml-3 text-gray-700 dark:text-gray-300 leading-relaxed text-sm'>
                   {announcement}
                 </p>
               </div>
             </div>
             <button
               onClick={() => handleCloseAnnouncement(announcement)}
-              className='w-full rounded-lg bg-gradient-to-r from-green-600 to-green-700 px-4 py-3 text-white font-medium shadow-md hover:shadow-lg hover:from-green-700 hover:to-green-800 dark:from-green-600 dark:to-green-700 dark:hover:from-green-700 dark:hover:to-green-800 transition-all duration-300 transform hover:-translate-y-0.5'
+              className='w-full rounded-lg bg-[#E50914] hover:bg-[#f6121d] px-4 py-3 text-white font-semibold shadow-md hover:shadow-lg transition-all duration-200 active:scale-[0.98]'
             >
               我知道了
             </button>

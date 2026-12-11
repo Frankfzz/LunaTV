@@ -14,7 +14,17 @@
 }
 
 :root {
-  --foreground-rgb: 255, 255, 255;
+  --foreground-rgb: 229, 229, 229;
+  --netflix-bg: #141414;
+  --netflix-surface: #181818;
+  --netflix-red: #E50914;
+  --netflix-red-hover: #f6121d;
+}
+
+html.dark,
+html.dark body {
+  background-color: #141414;
+  color: #e5e5e5;
 }
 
 html,
