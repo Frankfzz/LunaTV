@@ -1,7 +1,7 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
 import type { Metadata, Viewport } from 'next';
-import { Inter } from 'next/font/google';
+import { Inter, Noto_Sans_SC } from 'next/font/google';
 
 import './globals.css';
 
@@ -11,7 +11,13 @@ import { GlobalErrorIndicator } from '../components/GlobalErrorIndicator';
 import { SiteProvider } from '../components/SiteProvider';
 import { ThemeProvider } from '../components/ThemeProvider';
 
-const inter = Inter({ subsets: ['latin'] });
+const inter = Inter({ subsets: ['latin'], variable: '--font-inter' });
+const notoSansSC = Noto_Sans_SC({
+  subsets: ['latin'],
+  weight: ['400', '500', '700', '900'],
+  variable: '--font-noto-sc',
+  display: 'swap',
+});
 export const dynamic = 'force-dynamic';
 
 // 动态生成 metadata，支持配置更新后的标题变化
@@ -115,7 +121,7 @@ export default async function RootLayout({
         />
       </head>
       <body
-        className={`${inter.className} min-h-screen bg-[#f5f5f5] text-gray-900 dark:bg-[#141414] dark:text-[#e5e5e5] selection:bg-[#E50914] selection:text-white`}
+        className={`${inter.variable} ${notoSansSC.variable} font-sans min-h-screen bg-[#f5f5f5] text-gray-900 dark:bg-[#141414] dark:text-[#e5e5e5] antialiased selection:bg-[#E50914] selection:text-white`}
       >
         <ThemeProvider
           attribute='class'

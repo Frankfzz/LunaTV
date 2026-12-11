@@ -48,9 +48,9 @@ export default function HeroBanner({
 
   if (loading || featured.length === 0) {
     return (
-      <div className='relative w-full h-[62vh] sm:h-[74vh] min-h-[440px] max-h-[720px] bg-[#141414] overflow-hidden'>
-        <div className='absolute inset-0 bg-gradient-to-br from-[#1f1f1f] via-[#141414] to-[#141414] animate-pulse' />
-        <div className='absolute inset-x-0 bottom-0 h-40 bg-gradient-to-t from-[#141414] to-transparent' />
+      <div className='relative w-full h-[64vh] sm:h-[76vh] min-h-[460px] max-h-[760px] bg-[#141414] overflow-hidden'>
+        <div className='absolute inset-0 cinema-shimmer opacity-40' />
+        <div className='absolute inset-x-0 bottom-0 h-48 bg-gradient-to-t from-[#141414] to-transparent' />
       </div>
     );
   }
@@ -95,7 +95,7 @@ export default function HeroBanner({
           src={posterUrl}
           alt=''
           aria-hidden='true'
-          className='w-full h-full object-cover object-center scale-125 blur-3xl opacity-50 saturate-150 transition-all duration-1000'
+          className='w-full h-full object-cover object-center scale-125 blur-3xl opacity-50 saturate-150 animate-cinema-fade'
         />
         {/* 移动端清晰背景层 */}
         {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -103,8 +103,10 @@ export default function HeroBanner({
           key={current.id + '-mobile-bg'}
           src={posterUrl}
           alt={current.title}
-          className='sm:hidden absolute inset-0 w-full h-full object-cover object-top opacity-75 transition-opacity duration-700'
+          className='sm:hidden absolute inset-0 w-full h-full object-cover object-top opacity-75 animate-cinema-fade'
         />
+        {/* 胶片微颗粒质感层，消除暗部色带 */}
+        <div className='absolute inset-0 cinema-grain pointer-events-none' />
       </div>
 
       {/* 多层影院级无缝渐晕：顶栏暗角 + 左侧文字可读渐变 + 底部无缝融入 #141414 */}
@@ -127,7 +129,10 @@ export default function HeroBanner({
           </div>
 
           {/* 影片主标题 */}
-          <h1 className='text-4xl sm:text-5xl lg:text-6xl font-black text-white tracking-tight leading-[1.1] drop-shadow-[0_6px_24px_rgba(0,0,0,0.9)] line-clamp-2'>
+          <h1
+            key={current.id + '-title'}
+            className='text-4xl sm:text-5xl lg:text-6xl font-black text-white tracking-tight leading-[1.08] drop-shadow-[0_6px_28px_rgba(0,0,0,0.92)] line-clamp-2 animate-cinema-fade'
+          >
             {current.title}
           </h1>
 
@@ -231,17 +236,18 @@ export default function HeroBanner({
             </button>
           )}
 
-          {/* 主海报卡片 */}
+          {/* 主海报卡片（顶部极细玻璃高光边） */}
           <div
             onClick={() => handlePlay(current)}
-            className='group relative z-20 w-[200px] md:w-[225px] lg:w-[255px] aspect-[2/3] rounded-xl overflow-hidden cursor-pointer shadow-[0_28px_70px_rgba(0,0,0,0.9)] ring-1 ring-white/20 hover:ring-white/40 transition-all duration-500 hover:scale-[1.03]'
+            className='group relative z-20 w-[200px] md:w-[225px] lg:w-[258px] aspect-[2/3] rounded-xl overflow-hidden cursor-pointer shadow-[0_32px_80px_rgba(0,0,0,0.92)] ring-1 ring-white/20 hover:ring-white/45 transition-all duration-500 hover:scale-[1.03]'
           >
+            <div className='pointer-events-none absolute inset-x-0 top-0 h-px z-30 bg-gradient-to-r from-transparent via-white/60 to-transparent' />
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
               key={current.id + '-card'}
               src={posterUrl}
               alt={current.title}
-              className='w-full h-full object-cover transition-transform duration-700 group-hover:scale-105'
+              className='w-full h-full object-cover animate-cinema-fade transition-transform duration-700 group-hover:scale-105'
             />
             <div className='absolute inset-0 bg-gradient-to-t from-black/70 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300 flex items-center justify-center'>
               <div className='w-14 h-14 rounded-full bg-[#E50914] text-white flex items-center justify-center shadow-2xl scale-90 group-hover:scale-100 transition-transform'>

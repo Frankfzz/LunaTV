@@ -44,8 +44,8 @@ export default function Top10Row({
                 key={idx}
                 className='flex items-end flex-shrink-0 w-[165px] sm:w-[230px]'
               >
-                <div className='w-16 sm:w-20 h-28 sm:h-36 bg-white/5 rounded animate-pulse' />
-                <div className='flex-1 aspect-[2/3] -ml-4 rounded-md bg-gray-200 dark:bg-[#242424] animate-pulse' />
+                <div className='w-16 sm:w-20 h-28 sm:h-36 cinema-shimmer rounded opacity-50' />
+                <div className='flex-1 aspect-[2/3] -ml-4 rounded-md cinema-shimmer' />
               </div>
             ))
           : top10.map((item, idx) => {

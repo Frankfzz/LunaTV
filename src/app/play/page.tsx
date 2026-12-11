@@ -4,7 +4,7 @@
 
 import Artplayer from 'artplayer';
 import Hls from 'hls.js';
-import { Heart } from 'lucide-react';
+import { Heart, Lamp, LampFloor } from 'lucide-react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Suspense, useEffect, useRef, useState } from 'react';
 
@@ -59,6 +59,8 @@ function PlayPageClient() {
 
   // 收藏状态
   const [favorited, setFavorited] = useState(false);
+  // 影院熄灯模式
+  const [theaterLightsOff, setTheaterLightsOff] = useState(false);
 
   // 跳过片头片尾配置
   const [skipConfig, setSkipConfig] = useState<{
@@ -1806,7 +1808,7 @@ function PlayPageClient() {
                     ? router.push(`/search?q=${encodeURIComponent(videoTitle)}`)
                     : router.back()
                 }
-                className='w-full px-6 py-3 bg-gradient-to-r from-green-500 to-emerald-600 text-white rounded-xl font-medium hover:from-[#E50914] hover:to-emerald-700 transform hover:scale-105 transition-all duration-200 shadow-lg hover:shadow-xl'
+                className='w-full px-6 py-3 bg-[#E50914] hover:bg-[#f6121d] text-white rounded-lg font-semibold transform hover:scale-[1.02] transition-all duration-200 shadow-lg'
               >
                 {videoTitle ? '🔍 返回搜索' : '← 返回上页'}
               </button>
@@ -1826,33 +1828,65 @@ function PlayPageClient() {
 
   return (
     <PageLayout activePath='/play'>
+      {/* 影院熄灯全屏暗幕 */}
+      {theaterLightsOff && (
+        <div
+          onClick={() => setTheaterLightsOff(false)}
+          className='fixed inset-0 bg-black/95 z-40 transition-opacity duration-300 cursor-pointer'
+        />
+      )}
+
       <div className='flex flex-col gap-3 py-4 px-5 lg:px-[3rem] 2xl:px-20'>
-        {/* 第一行：影片标题 */}
-        <div className='py-1'>
-          <h1 className='text-xl font-semibold text-gray-900 dark:text-gray-100'>
+        {/* 第一行：影片标题 + 影院模式控制 */}
+        <div className='py-1 flex items-center justify-between gap-4'>
+          <h1 className='text-xl sm:text-2xl font-bold tracking-tight text-gray-900 dark:text-white truncate'>
             {videoTitle || '影片标题'}
             {totalEpisodes > 1 && (
-              <span className='text-gray-500 dark:text-gray-400'>
-                {` > ${detail?.episodes_titles?.[currentEpisodeIndex] || `第 ${currentEpisodeIndex + 1} 集`}`}
+              <span className='text-base font-medium text-gray-500 dark:text-[#a3a3a3] ml-2'>
+                {detail?.episodes_titles?.[currentEpisodeIndex] || `第 ${currentEpisodeIndex + 1} 集`}
               </span>
             )}
           </h1>
-        </div>
-        {/* 第二行：播放器和选集 */}
-        <div className='space-y-2'>
-          {/* 折叠控制 - 仅在 lg 及以上屏幕显示 */}
-          <div className='hidden lg:flex justify-end'>
+
+          {/* 桌面端控制组：影院熄灯 + 选集折叠 */}
+          <div className='hidden lg:flex items-center gap-2.5 flex-shrink-0'>
+            <button
+              onClick={() => {
+                const next = !theaterLightsOff;
+                setTheaterLightsOff(next);
+                if (next) setIsEpisodeSelectorCollapsed(true);
+              }}
+              className={`relative z-50 flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-semibold border transition-all duration-200 ${
+                theaterLightsOff
+                  ? 'bg-[#E50914] text-white border-[#E50914] shadow-[0_0_20px_rgba(229,9,20,0.5)]'
+                  : 'bg-white/80 hover:bg-white dark:bg-[#1f1f1f] dark:hover:bg-[#2a2a2a] text-gray-700 dark:text-gray-200 border-gray-200/70 dark:border-white/10'
+              }`}
+              title={theaterLightsOff ? '退出影院熄灯模式' : '开启影院熄灯模式'}
+            >
+              {theaterLightsOff ? (
+                <>
+                  <Lamp className='w-3.5 h-3.5' />
+                  <span>开灯</span>
+                </>
+              ) : (
+                <>
+                  <LampFloor className='w-3.5 h-3.5' />
+                  <span>影院熄灯</span>
+                </>
+              )}
+            </button>
+
             <button
               onClick={() =>
                 setIsEpisodeSelectorCollapsed(!isEpisodeSelectorCollapsed)
               }
-              className='group relative flex items-center space-x-1.5 px-3 py-1.5 rounded-full bg-white/80 hover:bg-white dark:bg-gray-800/80 dark:hover:bg-gray-800 backdrop-blur-sm border border-gray-200/50 dark:border-gray-700/50 shadow-sm hover:shadow-md transition-all duration-200'
+              className='group relative flex items-center space-x-1.5 px-3.5 py-1.5 rounded-full bg-white/80 hover:bg-white dark:bg-[#1f1f1f] dark:hover:bg-[#2a2a2a] backdrop-blur-sm border border-gray-200/70 dark:border-white/10 shadow-sm transition-all duration-200'
               title={
                 isEpisodeSelectorCollapsed ? '显示选集面板' : '隐藏选集面板'
               }
             >
               <svg
-                className={`w-3.5 h-3.5 text-gray-500 dark:text-gray-400 transition-transform duration-200 ${isEpisodeSelectorCollapsed ? 'rotate-180' : 'rotate-0'
+                className={`w-3.5 h-3.5 text-gray-500 dark:text-gray-300 transition-transform duration-200 ${isEpisodeSelectorCollapsed ? 'rotate-180' : 'rotate-0'
                   }`}
                 fill='none'
                 stroke='currentColor'
@@ -1865,71 +1899,42 @@ function PlayPageClient() {
                   d='M9 5l7 7-7 7'
                 />
               </svg>
-              <span className='text-xs font-medium text-gray-600 dark:text-gray-300'>
-                {isEpisodeSelectorCollapsed ? '显示' : '隐藏'}
+              <span className='text-xs font-medium text-gray-700 dark:text-gray-200'>
+                {isEpisodeSelectorCollapsed ? '展开选集' : '收起选集'}
               </span>
-
-              {/* 精致的状态指示点 */}
-              <div
-                className={`absolute -top-0.5 -right-0.5 w-2 h-2 rounded-full transition-all duration-200 ${isEpisodeSelectorCollapsed
-                  ? 'bg-orange-400 animate-pulse'
-                  : 'bg-green-400'
-                  }`}
-              ></div>
             </button>
           </div>
-
+        </div>
+        {/* 第二行：播放器和选集 */}
+        <div className='space-y-2'>
           <div
-            className={`grid gap-4 lg:h-[500px] xl:h-[650px] 2xl:h-[750px] transition-all duration-300 ease-in-out ${isEpisodeSelectorCollapsed
+            className={`grid gap-4 lg:h-[520px] xl:h-[660px] 2xl:h-[760px] transition-all duration-300 ease-in-out ${isEpisodeSelectorCollapsed
               ? 'grid-cols-1'
               : 'grid-cols-1 md:grid-cols-4'
               }`}
           >
             {/* 播放器 */}
             <div
-              className={`h-full transition-all duration-300 ease-in-out rounded-xl border border-white/0 dark:border-white/30 ${isEpisodeSelectorCollapsed ? 'col-span-1' : 'md:col-span-3'
-                }`}
+              className={`h-full transition-all duration-300 ease-in-out rounded-xl ring-1 ring-black/10 dark:ring-white/10 shadow-[0_24px_80px_rgba(0,0,0,0.85)] ${
+                theaterLightsOff ? 'relative z-50 ring-white/15' : ''
+              } ${isEpisodeSelectorCollapsed ? 'col-span-1' : 'md:col-span-3'}`}
             >
               <div className='relative w-full h-[300px] lg:h-full'>
                 <div
                   ref={artRef}
-                  className='bg-black w-full h-full rounded-xl overflow-hidden shadow-lg'
+                  className='bg-black w-full h-full rounded-xl overflow-hidden'
                 ></div>
 
-                {/* 换源加载蒙层 */}
+                {/* 网飞风换源/加载蒙层 */}
                 {isVideoLoading && (
-                  <div className='absolute inset-0 bg-black/85 backdrop-blur-sm rounded-xl flex items-center justify-center z-[500] transition-all duration-300'>
-                    <div className='text-center max-w-md mx-auto px-6'>
-                      {/* 动画影院图标 */}
-                      <div className='relative mb-8'>
-                        <div className='relative mx-auto w-24 h-24 bg-gradient-to-r from-green-500 to-emerald-600 rounded-2xl shadow-2xl flex items-center justify-center transform hover:scale-105 transition-transform duration-300'>
-                          <div className='text-white text-4xl'>🎬</div>
-                          {/* 旋转光环 */}
-                          <div className='absolute -inset-2 bg-gradient-to-r from-green-500 to-emerald-600 rounded-2xl opacity-20 animate-spin'></div>
-                        </div>
-
-                        {/* 浮动粒子效果 */}
-                        <div className='absolute top-0 left-0 w-full h-full pointer-events-none'>
-                          <div className='absolute top-2 left-2 w-2 h-2 bg-green-400 rounded-full animate-bounce'></div>
-                          <div
-                            className='absolute top-4 right-4 w-1.5 h-1.5 bg-emerald-400 rounded-full animate-bounce'
-                            style={{ animationDelay: '0.5s' }}
-                          ></div>
-                          <div
-                            className='absolute bottom-3 left-6 w-1 h-1 bg-lime-400 rounded-full animate-bounce'
-                            style={{ animationDelay: '1s' }}
-                          ></div>
-                        </div>
-                      </div>
-
-                      {/* 换源消息 */}
-                      <div className='space-y-2'>
-                        <p className='text-xl font-semibold text-white animate-pulse'>
-                          {videoLoadingStage === 'sourceChanging'
-                            ? '🔄 切换播放源...'
-                            : '🔄 视频加载中...'}
-                        </p>
-                      </div>
+                  <div className='absolute inset-0 bg-black/85 backdrop-blur-md rounded-xl flex items-center justify-center z-[500] transition-all duration-300'>
+                    <div className='flex flex-col items-center gap-4 px-6'>
+                      <div className='w-12 h-12 rounded-full border-[3px] border-white/15 border-t-[#E50914] animate-spin' />
+                      <p className='text-sm sm:text-base font-medium tracking-wide text-white/90'>
+                        {videoLoadingStage === 'sourceChanging'
+                          ? '正在切换高清线路...'
+                          : '正在缓冲视频流...'}
+                      </p>
                     </div>
                   </div>
                 )}

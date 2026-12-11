@@ -1,41 +1,40 @@
 /* eslint-disable no-console */
 'use client';
 
+import { Play, Trash2 } from 'lucide-react';
+import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
 
 import type { PlayRecord } from '@/lib/db.client';
 import {
   clearAllPlayRecords,
+  deletePlayRecord,
   getAllPlayRecords,
   subscribeToDataUpdates,
 } from '@/lib/db.client';
+import { processImageUrl } from '@/lib/utils';
 
 import ScrollableRow from '@/components/ScrollableRow';
-import VideoCard from '@/components/VideoCard';
 
 interface ContinueWatchingProps {
   className?: string;
 }
 
 export default function ContinueWatching({ className }: ContinueWatchingProps) {
+  const router = useRouter();
   const [playRecords, setPlayRecords] = useState<
     (PlayRecord & { key: string })[]
   >([]);
   const [loading, setLoading] = useState(true);
 
-  // 处理播放记录数据更新的函数
   const updatePlayRecords = (allRecords: Record<string, PlayRecord>) => {
-    // 将记录转换为数组并根据 save_time 由近到远排序
     const recordsArray = Object.entries(allRecords).map(([key, record]) => ({
       ...record,
       key,
     }));
-
-    // 按 save_time 降序排序（最新的在前面）
     const sortedRecords = recordsArray.sort(
       (a, b) => b.save_time - a.save_time
     );
-
     setPlayRecords(sortedRecords);
   };
 
@@ -43,8 +42,6 @@ export default function ContinueWatching({ className }: ContinueWatchingProps) {
     const fetchPlayRecords = async () => {
       try {
         setLoading(true);
-
-        // 从缓存或API获取所有播放记录
         const allRecords = await getAllPlayRecords();
         updatePlayRecords(allRecords);
       } catch (error) {
@@ -57,7 +54,6 @@ export default function ContinueWatching({ className }: ContinueWatchingProps) {
 
     fetchPlayRecords();
 
-    // 监听播放记录更新事件
     const unsubscribe = subscribeToDataUpdates(
       'playRecordsUpdated',
       (newRecords: Record<string, PlayRecord>) => {
@@ -68,29 +64,55 @@ export default function ContinueWatching({ className }: ContinueWatchingProps) {
     return unsubscribe;
   }, []);
 
-  // 如果没有播放记录，则不渲染组件
   if (!loading && playRecords.length === 0) {
     return null;
   }
 
-  // 计算播放进度百分比
   const getProgress = (record: PlayRecord) => {
-    if (record.total_time === 0) return 0;
-    return (record.play_time / record.total_time) * 100;
+    if (!record.total_time || record.total_time === 0) return 0;
+    return Math.min(100, Math.max(2, (record.play_time / record.total_time) * 100));
   };
 
-  // 从 key 中解析 source 和 id
   const parseKey = (key: string) => {
-    const [source, id] = key.split('+');
-    return { source, id };
+    const plusIndex = key.indexOf('+');
+    return {
+      source: key.slice(0, plusIndex),
+      id: key.slice(plusIndex + 1),
+    };
+  };
+
+  const handleOpen = (record: PlayRecord & { key: string }) => {
+    const { source, id } = parseKey(record.key);
+    const params = new URLSearchParams({
+      source,
+      id,
+      title: record.title,
+      ...(record.year ? { year: record.year } : {}),
+      ...(record.search_title ? { stitle: record.search_title } : {}),
+      ...(record.total_episodes > 1 ? { stype: 'tv' } : {}),
+    });
+    router.push(`/play?${params.toString()}`);
+  };
+
+  const handleDelete = async (
+    e: React.MouseEvent,
+    record: PlayRecord & { key: string }
+  ) => {
+    e.stopPropagation();
+    const { source, id } = parseKey(record.key);
+    await deletePlayRecord(source, id);
+    setPlayRecords((prev) => prev.filter((r) => r.key !== record.key));
   };
 
   return (
-    <section className={`mb-8 ${className || ''}`}>
+    <section className={`mb-10 ${className || ''}`}>
       <div className='mb-3 px-1 flex items-center justify-between'>
-        <h2 className='text-lg sm:text-xl font-bold tracking-tight text-gray-900 dark:text-white'>
-          继续观看
-        </h2>
+        <div className='flex items-center gap-2.5'>
+          <span className='w-1 h-5 rounded-full bg-[#E50914]' />
+          <h2 className='text-lg sm:text-xl font-bold tracking-tight text-gray-900 dark:text-white'>
+            继续观看
+          </h2>
+        </div>
         {!loading && playRecords.length > 0 && (
           <button
             className='text-xs sm:text-sm text-gray-500 hover:text-[#E50914] dark:text-[#a3a3a3] dark:hover:text-white transition-colors'
@@ -103,45 +125,82 @@ export default function ContinueWatching({ className }: ContinueWatchingProps) {
           </button>
         )}
       </div>
+
+      {/* 16:9 宽屏电影剧照卡片行，与下方 2:3 竖版海报形成高级宽窄节奏 */}
       <ScrollableRow>
         {loading
-          ? // 加载状态显示灰色占位数据
-            Array.from({ length: 6 }).map((_, index) => (
+          ? Array.from({ length: 5 }).map((_, index) => (
               <div
                 key={index}
-                className='min-w-[110px] w-28 sm:min-w-[168px] sm:w-[168px] flex-shrink-0'
+                className='min-w-[220px] w-[220px] sm:min-w-[290px] sm:w-[290px] flex-shrink-0'
               >
-                <div className='relative aspect-[2/3] w-full overflow-hidden rounded-md bg-gray-200 animate-pulse dark:bg-[#242424]' />
-                <div className='mt-2 h-3.5 w-3/4 bg-gray-200 rounded animate-pulse dark:bg-[#242424]' />
+                <div className='aspect-video w-full rounded-lg cinema-shimmer' />
               </div>
             ))
-          : // 显示真实数据
-            playRecords.map((record) => {
-              const { source, id } = parseKey(record.key);
+          : playRecords.map((record) => {
+              const progress = getProgress(record);
+              const posterUrl = processImageUrl(record.cover);
               return (
                 <div
                   key={record.key}
-                  className='min-w-[110px] w-28 sm:min-w-[168px] sm:w-[168px] flex-shrink-0'
+                  onClick={() => handleOpen(record)}
+                  className='group relative min-w-[220px] w-[220px] sm:min-w-[295px] sm:w-[295px] aspect-video flex-shrink-0 rounded-lg overflow-hidden cursor-pointer bg-[#1a1a1a] shadow-[0_10px_28px_rgba(0,0,0,0.45)] ring-1 ring-black/10 dark:ring-white/10 hover:ring-white/35 transition-all duration-300 ease-out hover:scale-[1.04] hover:z-20'
                 >
-                  <VideoCard
-                    id={id}
-                    title={record.title}
-                    poster={record.cover}
-                    year={record.year}
-                    source={source}
-                    source_name={record.source_name}
-                    progress={getProgress(record)}
-                    episodes={record.total_episodes}
-                    currentEpisode={record.index}
-                    query={record.search_title}
-                    from='playrecord'
-                    onDelete={() =>
-                      setPlayRecords((prev) =>
-                        prev.filter((r) => r.key !== record.key)
-                      )
-                    }
-                    type={record.total_episodes > 1 ? 'tv' : ''}
+                  {/* 宽屏剧照层（自动取上部 25% 黄金人像区） */}
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src={posterUrl}
+                    alt={record.title}
+                    loading='lazy'
+                    referrerPolicy='no-referrer'
+                    className='w-full h-full object-cover object-[center_22%] transition-transform duration-500 group-hover:scale-105'
                   />
+
+                  {/* 底部影院暗角渐变 */}
+                  <div className='absolute inset-0 bg-gradient-to-t from-black/95 via-black/30 to-black/15' />
+
+                  {/* 右上角：集数微标 + 悬停删除 */}
+                  <div className='absolute top-2.5 right-2.5 flex items-center gap-1.5 z-10'>
+                    {record.total_episodes > 1 && (
+                      <span className='px-2 py-0.5 rounded bg-black/75 backdrop-blur-md text-white/95 text-[11px] font-semibold border border-white/15'>
+                        第 {record.index} 集 / {record.total_episodes}
+                      </span>
+                    )}
+                    <button
+                      onClick={(e) => handleDelete(e, record)}
+                      title='移除观看记录'
+                      className='opacity-0 group-hover:opacity-100 w-7 h-7 rounded-full bg-black/75 hover:bg-[#E50914] text-white/85 hover:text-white flex items-center justify-center transition-all border border-white/15'
+                    >
+                      <Trash2 className='w-3.5 h-3.5' />
+                    </button>
+                  </div>
+
+                  {/* 中央：悬停白底播放键 */}
+                  <div className='absolute inset-0 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-all duration-300'>
+                    <div className='w-12 h-12 rounded-full bg-white/95 text-black flex items-center justify-center shadow-2xl scale-90 group-hover:scale-100 transition-transform'>
+                      <Play className='w-5 h-5 fill-black ml-0.5' />
+                    </div>
+                  </div>
+
+                  {/* 左下角：片名与来源 */}
+                  <div className='absolute bottom-3 left-3 right-3 z-10'>
+                    <p className='text-sm sm:text-[15px] font-bold text-white truncate drop-shadow'>
+                      {record.title}
+                    </p>
+                    {record.source_name && (
+                      <p className='text-[11px] text-white/65 truncate mt-0.5'>
+                        {record.source_name}
+                      </p>
+                    )}
+                  </div>
+
+                  {/* 贴底网飞红播放进度条 */}
+                  <div className='absolute inset-x-0 bottom-0 h-[3px] bg-white/25'>
+                    <div
+                      className='h-full bg-[#E50914] transition-all duration-500'
+                      style={{ width: `${progress}%` }}
+                    />
+                  </div>
                 </div>
               );
             })}

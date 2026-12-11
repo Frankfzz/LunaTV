@@ -532,7 +532,7 @@ const VideoCard = forwardRef<VideoCardHandle, VideoCardProps>(function VideoCard
       >
         {/* 海报容器 */}
         <div
-          className={`relative aspect-[2/3] overflow-hidden rounded-lg ${origin === 'live' ? 'ring-1 ring-gray-300/80 dark:ring-gray-600/80' : ''}`}
+          className={`relative aspect-[2/3] overflow-hidden rounded-md bg-[#1f1f1f] shadow-[0_6px_20px_rgba(0,0,0,0.35)] ring-1 transition-all duration-300 group-hover:shadow-[0_18px_42px_rgba(0,0,0,0.85)] group-hover:ring-white/30 ${origin === 'live' ? 'ring-gray-300/80 dark:ring-gray-600/80' : 'ring-black/5 dark:ring-white/10'}`}
           style={{
             WebkitUserSelect: 'none',
             userSelect: 'none',
@@ -953,7 +953,7 @@ const VideoCard = forwardRef<VideoCardHandle, VideoCardProps>(function VideoCard
             } as React.CSSProperties}
           >
             <span
-              className='block text-sm font-medium truncate text-gray-900 dark:text-[#e5e5e5] transition-colors duration-200 ease-in-out group-hover:text-[#E50914] dark:group-hover:text-white peer'
+              className='block text-[13px] font-medium truncate text-gray-800 dark:text-[#d4d4d4] transition-colors duration-200 ease-in-out group-hover:text-[#E50914] dark:group-hover:text-white peer'
               style={{
                 WebkitUserSelect: 'none',
                 userSelect: 'none',
