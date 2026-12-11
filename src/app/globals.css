@@ -78,7 +78,36 @@ html:not(.dark) .cinema-shimmer {
 }
 
 .animate-cinema-fade {
-  animation: cinema-fade-scale 0.65s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  animation: cinema-fade-scale 0.7s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+/* 电影巨幕慢镜头 Ken Burns 缓慢推拉呼吸感 */
+@keyframes ken-burns-slow {
+  0% {
+    transform: scale(1.0);
+  }
+  100% {
+    transform: scale(1.07);
+  }
+}
+
+.animate-ken-burns {
+  animation: ken-burns-slow 11s ease-out forwards;
+}
+
+/* Hero 轮播进度条平滑走时动画 */
+@keyframes hero-progress-bar {
+  0% {
+    transform: scaleX(0);
+  }
+  100% {
+    transform: scaleX(1);
+  }
+}
+
+.animate-hero-progress {
+  transform-origin: left center;
+  animation: hero-progress-bar 8s linear forwards;
 }
 
 html,

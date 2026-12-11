@@ -162,13 +162,14 @@ export async function fetchDoubanCategories(
 
     const doubanData: DoubanCategoryApiResponse = await response.json();
 
-    // 转换数据格式
+    // 转换数据格式（优先使用高清大图 pic.large 并附带副标题元信息）
     const list: DoubanItem[] = doubanData.items.map((item) => ({
       id: item.id,
       title: item.title,
-      poster: item.pic?.normal || item.pic?.large || '',
+      poster: item.pic?.large || item.pic?.normal || '',
       rate: item.rating?.value ? item.rating.value.toFixed(1) : '',
       year: item.card_subtitle?.match(/(\d{4})/)?.[1] || '',
+      subtitle: item.card_subtitle || '',
     }));
 
     return {
@@ -463,7 +464,7 @@ async function fetchDoubanRecommends(
       .map((item) => ({
         id: item.id,
         title: item.title,
-        poster: item.pic?.normal || item.pic?.large || '',
+        poster: item.pic?.large || item.pic?.normal || '',
         rate: item.rating?.value ? item.rating.value.toFixed(1) : '',
         year: item.year,
       }));
@@ -475,5 +476,76 @@ async function fetchDoubanRecommends(
     };
   } catch (error) {
     throw new Error(`获取豆瓣推荐数据失败: ${(error as Error).message}`);
+  }
+}
+
+/**
+ * 将豆瓣缩略海报 URL 升级为高清大图 URL
+ */
+export function upgradeDoubanImageToHD(url: string): string {
+  if (!url || !url.includes('doubanio.com')) return url;
+  return url
+    .replace('/view/photo/s_ratio_poster/', '/view/photo/l/')
+    .replace('/view/photo/m_ratio_poster/', '/view/photo/l/');
+}
+
+/**
+ * 获取豆瓣电影/剧集的高清 16:9 横版剧照（1600px+ 宽屏画幅，带 sessionStorage 缓存）
+ */
+export async function getDoubanBackdrop(
+  id: string,
+  kind: 'movie' | 'tv'
+): Promise<string | null> {
+  if (!id) return null;
+  const cacheKey = `lunatv_backdrop_v1_${kind}_${id}`;
+  if (typeof window !== 'undefined') {
+    const cached = sessionStorage.getItem(cacheKey);
+    if (cached) return cached === '__NONE__' ? null : cached;
+  }
+
+  const { proxyType, proxyUrl } = getDoubanProxyConfig();
+  let target = `https://m.douban.cmliussss.net/rexxar/api/v2/${kind}/${id}/photos?start=0&count=12`;
+  let useProxy = '';
+
+  if (proxyType === 'cmliussss-cdn-ali') {
+    target = `https://m.douban.cmliussss.com/rexxar/api/v2/${kind}/${id}/photos?start=0&count=12`;
+  } else if (proxyType === 'cors-proxy-zwei') {
+    target = `https://m.douban.com/rexxar/api/v2/${kind}/${id}/photos?start=0&count=12`;
+    useProxy = 'https://ciao-cors.is-an.org/';
+  } else if (proxyType === 'custom' && proxyUrl) {
+    target = `https://m.douban.com/rexxar/api/v2/${kind}/${id}/photos?start=0&count=12`;
+    useProxy = proxyUrl;
+  }
+
+  try {
+    const response = await fetchWithTimeout(target, useProxy);
+    if (!response.ok) return null;
+    const data = await response.json();
+    const photos: Array<{
+      image?: { large?: { url?: string; width?: number; height?: number } };
+    }> = data?.photos || [];
+
+    // 优先挑选横向宽屏高清剧照（宽高比 >= 1.35 且宽度 >= 900）
+    const landscape = photos
+      .map((p) => p.image?.large)
+      .filter(
+        (img): img is { url: string; width: number; height: number } =>
+          Boolean(
+            img?.url &&
+              img.width &&
+              img.height &&
+              img.width > img.height &&
+              img.width / img.height >= 1.3
+          )
+      )
+      .sort((a, b) => b.width - a.width);
+
+    const bestUrl = landscape[0]?.url || null;
+    if (typeof window !== 'undefined') {
+      sessionStorage.setItem(cacheKey, bestUrl || '__NONE__');
+    }
+    return bestUrl;
+  } catch {
+    return null;
   }
 }

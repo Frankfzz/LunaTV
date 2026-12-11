@@ -495,7 +495,7 @@ const VideoCard = forwardRef<VideoCardHandle, VideoCardProps>(function VideoCard
   return (
     <>
       <div
-        className='group relative w-full rounded-lg bg-transparent cursor-pointer transition-all duration-300 ease-in-out hover:scale-[1.05] hover:z-[500]'
+        className='group relative w-full rounded-lg bg-transparent cursor-pointer transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] hover:-translate-y-1.5 hover:scale-[1.035] hover:z-20'
         onClick={handleClick}
         {...longPressProps}
         style={{
@@ -532,7 +532,7 @@ const VideoCard = forwardRef<VideoCardHandle, VideoCardProps>(function VideoCard
       >
         {/* 海报容器 */}
         <div
-          className={`relative aspect-[2/3] overflow-hidden rounded-md bg-[#1f1f1f] shadow-[0_6px_20px_rgba(0,0,0,0.35)] ring-1 transition-all duration-300 group-hover:shadow-[0_18px_42px_rgba(0,0,0,0.85)] group-hover:ring-white/30 ${origin === 'live' ? 'ring-gray-300/80 dark:ring-gray-600/80' : 'ring-black/5 dark:ring-white/10'}`}
+          className={`relative aspect-[2/3] overflow-hidden rounded-lg bg-[#1b1b1f] shadow-[0_8px_24px_rgba(0,0,0,0.4)] ring-1 transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:shadow-[0_24px_48px_-12px_rgba(0,0,0,0.92)] group-hover:ring-white/30 ${origin === 'live' ? 'ring-gray-300/80 dark:ring-gray-600/80' : 'ring-black/5 dark:ring-white/10'}`}
           style={{
             WebkitUserSelect: 'none',
             userSelect: 'none',
@@ -595,11 +595,14 @@ const VideoCard = forwardRef<VideoCardHandle, VideoCardProps>(function VideoCard
             }}
           />
 
+          {/* 顶部极细影院玻璃高光边 */}
+          <div className='pointer-events-none absolute inset-x-0 top-0 h-px z-10 bg-gradient-to-r from-transparent via-white/35 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300' />
+
           {/* 播放按钮 */}
           {config.showPlayButton && (
             <div
               data-button="true"
-              className='absolute inset-0 flex items-center justify-center opacity-0 transition-all duration-300 ease-in-out delay-75 group-hover:opacity-100 group-hover:scale-100'
+              className='absolute inset-0 flex items-center justify-center opacity-0 scale-90 transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:opacity-100 group-hover:scale-100'
               style={{
                 WebkitUserSelect: 'none',
                 userSelect: 'none',
