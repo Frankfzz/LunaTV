@@ -81,9 +81,9 @@ const TopNav = ({ activePath = '/' }: TopNavProps) => {
 
   return (
     <header
-      className={`hidden md:flex fixed top-0 left-0 right-0 z-40 h-16 items-center justify-between px-6 lg:px-12 transition-all duration-300 ${
+      className={`hidden md:flex fixed top-0 left-0 right-0 z-50 h-16 items-center justify-between px-6 lg:px-14 transition-all duration-300 ${
         scrolled || !isHeroPage
-          ? 'bg-white/90 dark:bg-[#141414]/95 backdrop-blur-md shadow-md border-b border-black/5 dark:border-white/5'
+          ? 'bg-white/95 dark:bg-[#141414]/95 backdrop-blur-xl shadow-md border-b border-black/5 dark:border-white/8'
           : 'bg-gradient-to-b from-black/85 via-black/45 to-transparent'
       }`}
     >

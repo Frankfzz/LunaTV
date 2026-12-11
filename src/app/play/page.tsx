@@ -1316,7 +1316,7 @@ function PlayPageClient() {
         playsInline: true,
         autoPlayback: false,
         airplay: true,
-        theme: '#22c55e',
+        theme: '#E50914',
         lang: 'zh-cn',
         hotkey: false,
         fastForward: true,
@@ -1670,86 +1670,46 @@ function PlayPageClient() {
   }, []);
 
   if (loading) {
+    const progressPercent =
+      loadingStage === 'searching' || loadingStage === 'fetching'
+        ? '35%'
+        : loadingStage === 'preferring'
+          ? '72%'
+          : '100%';
+
     return (
       <PageLayout activePath='/play'>
-        <div className='flex items-center justify-center min-h-screen bg-transparent'>
-          <div className='text-center max-w-md mx-auto px-6'>
-            {/* 动画影院图标 */}
-            <div className='relative mb-8'>
-              <div className='relative mx-auto w-24 h-24 bg-gradient-to-r from-green-500 to-emerald-600 rounded-2xl shadow-2xl flex items-center justify-center transform hover:scale-105 transition-transform duration-300'>
-                <div className='text-white text-4xl'>
-                  {loadingStage === 'searching' && '🔍'}
-                  {loadingStage === 'preferring' && '⚡'}
-                  {loadingStage === 'fetching' && '🎬'}
-                  {loadingStage === 'ready' && '✨'}
-                </div>
-                {/* 旋转光环 */}
-                <div className='absolute -inset-2 bg-gradient-to-r from-green-500 to-emerald-600 rounded-2xl opacity-20 animate-spin'></div>
-              </div>
-
-              {/* 浮动粒子效果 */}
-              <div className='absolute top-0 left-0 w-full h-full pointer-events-none'>
-                <div className='absolute top-2 left-2 w-2 h-2 bg-green-400 rounded-full animate-bounce'></div>
-                <div
-                  className='absolute top-4 right-4 w-1.5 h-1.5 bg-emerald-400 rounded-full animate-bounce'
-                  style={{ animationDelay: '0.5s' }}
-                ></div>
-                <div
-                  className='absolute bottom-3 left-6 w-1 h-1 bg-lime-400 rounded-full animate-bounce'
-                  style={{ animationDelay: '1s' }}
-                ></div>
-              </div>
+        <div className='relative flex items-center justify-center min-h-[calc(100vh-4rem)] bg-[#f5f5f5] dark:bg-[#141414] overflow-hidden'>
+          <div className='pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_center,rgba(229,9,20,0.12),transparent_60%)]' />
+          <div className='relative z-10 text-center max-w-sm mx-auto px-6 flex flex-col items-center gap-6'>
+            {/* 极简网飞红影院加载环 */}
+            <div className='relative w-16 h-16 flex items-center justify-center'>
+              <div className='absolute inset-0 rounded-full border-2 border-black/10 dark:border-white/10' />
+              <div className='absolute inset-0 rounded-full border-2 border-transparent border-t-[#E50914] animate-spin' />
+              <span className='text-lg font-black text-[#E50914] tracking-wider'>
+                L
+              </span>
             </div>
 
-            {/* 进度指示器 */}
-            <div className='mb-6 w-80 mx-auto'>
-              <div className='flex justify-center space-x-2 mb-4'>
-                <div
-                  className={`w-3 h-3 rounded-full transition-all duration-500 ${loadingStage === 'searching' || loadingStage === 'fetching'
-                    ? 'bg-[#E50914] scale-125'
-                    : loadingStage === 'preferring' ||
-                      loadingStage === 'ready'
-                      ? 'bg-[#E50914]'
-                      : 'bg-gray-300'
-                    }`}
-                ></div>
-                <div
-                  className={`w-3 h-3 rounded-full transition-all duration-500 ${loadingStage === 'preferring'
-                    ? 'bg-[#E50914] scale-125'
-                    : loadingStage === 'ready'
-                      ? 'bg-[#E50914]'
-                      : 'bg-gray-300'
-                    }`}
-                ></div>
-                <div
-                  className={`w-3 h-3 rounded-full transition-all duration-500 ${loadingStage === 'ready'
-                    ? 'bg-[#E50914] scale-125'
-                    : 'bg-gray-300'
-                    }`}
-                ></div>
-              </div>
-
-              {/* 进度条 */}
-              <div className='w-full bg-gray-200 dark:bg-gray-700 rounded-full h-2 overflow-hidden'>
-                <div
-                  className='h-full bg-gradient-to-r from-green-500 to-emerald-600 rounded-full transition-all duration-1000 ease-out'
-                  style={{
-                    width:
-                      loadingStage === 'searching' ||
-                        loadingStage === 'fetching'
-                        ? '33%'
-                        : loadingStage === 'preferring'
-                          ? '66%'
-                          : '100%',
-                  }}
-                ></div>
-              </div>
+            {/* 细腻网飞红进度条 */}
+            <div className='w-64 h-1 bg-black/10 dark:bg-white/10 rounded-full overflow-hidden'>
+              <div
+                className='h-full bg-gradient-to-r from-[#E50914] to-[#ff4d5a] rounded-full transition-all duration-700 ease-out'
+                style={{ width: progressPercent }}
+              />
             </div>
 
-            {/* 加载消息 */}
-            <div className='space-y-2'>
-              <p className='text-xl font-semibold text-gray-800 dark:text-gray-200 animate-pulse'>
+            {/* 加载状态文案 */}
+            <div className='space-y-1.5'>
+              <p className='text-base font-semibold text-gray-900 dark:text-white tracking-wide'>
                 {loadingMessage}
+              </p>
+              <p className='text-xs text-gray-500 dark:text-white/45'>
+                {loadingStage === 'searching'
+                  ? '正在并发检索高质量可用线路'
+                  : loadingStage === 'preferring'
+                    ? '正在自动测速并优选最流畅画质'
+                    : '即将开始影院级放映'}
               </p>
             </div>
           </div>

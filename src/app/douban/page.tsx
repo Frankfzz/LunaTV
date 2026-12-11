@@ -2,6 +2,7 @@
 
 'use client';
 
+import he from 'he';
 import { useSearchParams } from 'next/navigation';
 import { Suspense } from 'react';
 import { useCallback, useEffect, useRef, useState } from 'react';
@@ -713,22 +714,25 @@ function DoubanPageClient() {
 
   return (
     <PageLayout activePath={getActivePath()}>
-      <div className='px-4 sm:px-10 py-4 sm:py-8 overflow-visible'>
-        {/* 页面标题和选择器 */}
-        <div className='mb-6 sm:mb-8 space-y-4 sm:space-y-6'>
+      <div className='max-w-[1520px] mx-auto px-4 sm:px-10 lg:px-14 py-6 sm:py-10 overflow-visible'>
+        {/* 页面标题和极简暗黑筛选栏 */}
+        <div className='mb-8 sm:mb-10 space-y-5'>
           {/* 页面标题 */}
-          <div>
-            <h1 className='text-2xl sm:text-3xl font-bold text-gray-800 mb-1 sm:mb-2 dark:text-gray-200'>
-              {getPageTitle()}
-            </h1>
-            <p className='text-sm sm:text-base text-gray-600 dark:text-gray-400'>
-              {getPageDescription()}
-            </p>
+          <div className='flex items-baseline gap-3'>
+            <span className='w-1.5 h-7 rounded-full bg-[#E50914] translate-y-1' />
+            <div>
+              <h1 className='text-2xl sm:text-4xl font-black tracking-tight text-gray-900 dark:text-white'>
+                {getPageTitle()}
+              </h1>
+              <p className='text-xs sm:text-sm text-gray-500 dark:text-white/50 mt-1'>
+                {getPageDescription()}
+              </p>
+            </div>
           </div>
 
-          {/* 选择器组件 */}
+          {/* 极简无框筛选条（去蓝灰背景盒） */}
           {type !== 'custom' ? (
-            <div className='bg-white/60 dark:bg-gray-800/40 rounded-2xl p-4 sm:p-6 border border-gray-200/30 dark:border-gray-700/30 backdrop-blur-sm'>
+            <div className='bg-white/80 dark:bg-white/[0.03] rounded-xl px-4 py-4 sm:px-6 sm:py-5 border border-black/5 dark:border-white/[0.07]'>
               <DoubanSelector
                 type={type as 'movie' | 'tv' | 'show' | 'anime'}
                 primarySelection={primarySelection}
@@ -740,7 +744,7 @@ function DoubanPageClient() {
               />
             </div>
           ) : (
-            <div className='bg-white/60 dark:bg-gray-800/40 rounded-2xl p-4 sm:p-6 border border-gray-200/30 dark:border-gray-700/30 backdrop-blur-sm'>
+            <div className='bg-white/80 dark:bg-white/[0.03] rounded-xl px-4 py-4 sm:px-6 sm:py-5 border border-black/5 dark:border-white/[0.07]'>
               <DoubanCustomSelector
                 customCategories={customCategories}
                 primarySelection={primarySelection}
@@ -752,25 +756,25 @@ function DoubanPageClient() {
           )}
         </div>
 
-        {/* 内容展示区域 */}
-        <div className='max-w-[95%] mx-auto mt-8 overflow-visible'>
+        {/* 内容展示区域：大尺寸 5 列旗舰海报墙 */}
+        <div className='mt-6 overflow-visible'>
           {/* 内容网格 */}
           {loading || !selectorsReady
-            ? // 显示骨架屏
-            <div className='justify-start grid grid-cols-3 gap-x-2 gap-y-12 px-0 sm:px-2 sm:grid-cols-[repeat(auto-fill,minmax(160px,1fr))] sm:gap-x-8 sm:gap-y-20'>
+            ? // 显示流光骨架屏
+            <div className='grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-5 gap-x-4 sm:gap-x-7 gap-y-8 sm:gap-y-12'>
               {skeletonData.map((index) => <DoubanCardSkeleton key={index} />)}
             </div>
-            : // 显示实际数据
+            : // 显示实际数据（每行最多 5 张大海报，视觉呼吸感大幅提升）
             <VirtualGrid
               items={doubanData}
-              className='grid-cols-3 gap-x-2 px-0 sm:px-2 sm:grid-cols-[repeat(auto-fill,minmax(160px,1fr))] sm:gap-x-8'
-              rowGapClass='pb-12 sm:pb-20'
-              estimateRowHeight={320}
+              className='grid-cols-2 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-5 gap-x-4 sm:gap-x-7'
+              rowGapClass='pb-8 sm:pb-12'
+              estimateRowHeight={460}
               renderItem={(item, index) => (
                 <div key={`${item.title}-${index}`} className='w-full'>
                   <VideoCard
                     from='douban'
-                    title={item.title}
+                    title={he.decode(item.title || '')}
                     poster={item.poster}
                     douban_id={Number(item.id)}
                     rate={item.rate}
@@ -798,9 +802,9 @@ function DoubanPageClient() {
               className='flex justify-center mt-12 py-8'
             >
               {isLoadingMore && (
-                <div className='flex items-center gap-2'>
-                  <div className='animate-spin rounded-full h-6 w-6 border-b-2 border-green-500'></div>
-                  <span className='text-gray-600'>加载中...</span>
+                <div className='flex items-center gap-2.5'>
+                  <div className='animate-spin rounded-full h-5 w-5 border-2 border-white/15 border-t-[#E50914]'></div>
+                  <span className='text-sm text-gray-500 dark:text-white/60'>加载更多影片...</span>
                 </div>
               )}
             </div>

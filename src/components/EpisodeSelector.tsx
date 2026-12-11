@@ -540,10 +540,10 @@ const EpisodeSelector: React.FC<EpisodeSelectorProps> = ({
                         onClick={() =>
                           !isCurrentSource && handleSourceClick(source)
                         }
-                        className={`flex items-start gap-3 px-2 py-3 rounded-lg transition-all select-none duration-200 relative
+                        className={`flex items-start gap-3 px-3 py-3 rounded-lg transition-all select-none duration-200 relative
                       ${isCurrentSource
-                            ? 'bg-[#E50914]/10 dark:bg-[#E50914]/20 border-[#E50914]/30 border'
-                            : 'hover:bg-gray-200/50 dark:hover:bg-white/10 hover:scale-[1.02] cursor-pointer'
+                            ? 'bg-gray-100 dark:bg-white/[0.09] border border-[#E50914]/80 shadow-md'
+                            : 'bg-transparent border border-transparent hover:bg-gray-100/70 dark:hover:bg-white/[0.06] cursor-pointer'
                           }`.trim()}
                       >
                         {/* 封面 */}
@@ -584,27 +584,27 @@ const EpisodeSelector: React.FC<EpisodeSelectorProps> = ({
                               if (videoInfo && videoInfo.quality !== '未知') {
                                 if (videoInfo.hasError) {
                                   return (
-                                    <div className='bg-gray-500/10 dark:bg-gray-400/20 text-red-600 dark:text-red-400 px-1.5 py-0 rounded text-xs flex-shrink-0 min-w-[50px] text-center'>
+                                    <div className='bg-rose-500/10 border border-rose-500/20 text-rose-400 px-2 py-0.5 rounded text-[11px] font-medium flex-shrink-0 text-center'>
                                       检测失败
                                     </div>
                                   );
                                 } else {
-                                  // 根据分辨率设置不同颜色：2K、4K为紫色，1080p、720p为绿色，其他为黄色
+                                  // 语义高对比度画质配色：4K/2K 紫色，1080p/720p 翠绿，其他琥珀金
                                   const isUltraHigh = ['4K', '2K'].includes(
                                     videoInfo.quality
                                   );
                                   const isHigh = ['1080p', '720p'].includes(
                                     videoInfo.quality
                                   );
-                                  const textColorClasses = isUltraHigh
-                                    ? 'text-purple-600 dark:text-purple-400'
+                                  const badgeClasses = isUltraHigh
+                                    ? 'bg-purple-500/15 border-purple-400/30 text-purple-300'
                                     : isHigh
-                                      ? 'text-[#E50914] dark:text-[#E50914]'
-                                      : 'text-yellow-600 dark:text-yellow-400';
+                                      ? 'bg-emerald-500/15 border-emerald-400/30 text-emerald-300'
+                                      : 'bg-amber-500/15 border-amber-400/30 text-amber-300';
 
                                   return (
                                     <div
-                                      className={`bg-gray-500/10 dark:bg-gray-400/20 ${textColorClasses} px-1.5 py-0 rounded text-xs flex-shrink-0 min-w-[50px] text-center`}
+                                      className={`border ${badgeClasses} px-2 py-0.5 rounded text-[11px] font-bold flex-shrink-0 text-center`}
                                     >
                                       {videoInfo.quality}
                                     </div>
@@ -618,7 +618,7 @@ const EpisodeSelector: React.FC<EpisodeSelectorProps> = ({
 
                           {/* 源名称和集数信息 - 垂直居中 */}
                           <div className='flex items-center justify-between'>
-                            <span className='text-xs px-2 py-1 border border-gray-500/60 rounded text-gray-700 dark:text-gray-300'>
+                            <span className='text-[11px] px-2 py-0.5 rounded bg-black/5 dark:bg-white/10 text-gray-700 dark:text-white/80 font-medium'>
                               {source.source_name}
                             </span>
                             {source.episodes.length > 1 && (
@@ -636,18 +636,18 @@ const EpisodeSelector: React.FC<EpisodeSelectorProps> = ({
                               if (videoInfo) {
                                 if (!videoInfo.hasError) {
                                   return (
-                                    <div className='flex items-end gap-3 text-xs'>
-                                      <div className='text-[#E50914] dark:text-[#E50914] font-medium text-xs'>
+                                    <div className='flex items-center gap-3 text-xs'>
+                                      <div className='text-emerald-600 dark:text-emerald-400 font-semibold text-xs'>
                                         {videoInfo.loadSpeed}
                                       </div>
-                                      <div className='text-orange-600 dark:text-orange-400 font-medium text-xs'>
+                                      <div className='text-gray-500 dark:text-white/55 font-medium text-xs'>
                                         {videoInfo.pingTime}ms
                                       </div>
                                     </div>
                                   );
                                 } else {
                                   return (
-                                    <div className='text-red-500/90 dark:text-red-400 font-medium text-xs'>
+                                    <div className='text-gray-400 dark:text-white/35 font-medium text-xs'>
                                       无测速数据
                                     </div>
                                   ); // 占位div
@@ -668,7 +668,7 @@ const EpisodeSelector: React.FC<EpisodeSelectorProps> = ({
                         );
                       }
                     }}
-                    className='w-full text-center text-xs text-gray-500 dark:text-gray-400 hover:text-[#E50914] dark:hover:text-green-400 transition-colors py-2'
+                    className='w-full text-center text-xs text-gray-500 dark:text-white/50 hover:text-[#E50914] dark:hover:text-white transition-colors py-2'
                   >
                     影片匹配有误？点击去搜索
                   </button>

@@ -28,23 +28,25 @@ export default function Top10Row({
 
   return (
     <section className='mb-10'>
-      <div className='mb-3 px-1 flex items-center gap-2.5'>
-        <span className='inline-flex items-center px-2 py-0.5 rounded-[3px] bg-[#E50914] text-white text-[11px] font-black tracking-widest uppercase'>
-          TOP 10
-        </span>
-        <h2 className='text-lg sm:text-xl font-bold tracking-tight text-gray-900 dark:text-white'>
-          {title}
-        </h2>
-      </div>
-
-      <ScrollableRow>
+      <ScrollableRow
+        headerLeft={
+          <div className='flex items-center gap-2.5'>
+            <span className='inline-flex items-center px-2 py-0.5 rounded-[3px] bg-[#E50914] text-white text-[11px] font-black tracking-widest uppercase'>
+              TOP 10
+            </span>
+            <h2 className='text-lg sm:text-xl font-bold tracking-tight text-gray-900 dark:text-white'>
+              {title}
+            </h2>
+          </div>
+        }
+      >
         {loading
-          ? Array.from({ length: 6 }).map((_, idx) => (
+          ? Array.from({ length: 5 }).map((_, idx) => (
               <div
                 key={idx}
-                className='flex items-end flex-shrink-0 w-[165px] sm:w-[230px]'
+                className='flex items-end flex-shrink-0 w-[195px] sm:w-[275px]'
               >
-                <div className='w-16 sm:w-20 h-28 sm:h-36 cinema-shimmer rounded opacity-50' />
+                <div className='w-16 sm:w-20 h-32 sm:h-44 cinema-shimmer rounded opacity-50' />
                 <div className='flex-1 aspect-[2/3] -ml-4 rounded-md cinema-shimmer' />
               </div>
             ))
@@ -61,7 +63,7 @@ export default function Top10Row({
                     });
                     router.push(`/play?${params.toString()}`);
                   }}
-                  className='group relative flex items-end flex-shrink-0 w-[165px] sm:w-[235px] cursor-pointer transition-transform duration-300 ease-out hover:scale-[1.05] hover:z-20'
+                  className='group relative flex items-end flex-shrink-0 w-[195px] sm:w-[275px] cursor-pointer transition-transform duration-300 ease-out hover:scale-[1.04] hover:z-20'
                 >
                   {/* 网飞标志性巨型空心描边排行数字 */}
                   <svg

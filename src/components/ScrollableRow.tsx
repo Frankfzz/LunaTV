@@ -4,21 +4,28 @@ import { useEffect, useRef, useState } from 'react';
 interface ScrollableRowProps {
   children: React.ReactNode;
   scrollDistance?: number;
+  headerLeft?: React.ReactNode;
+  headerRight?: React.ReactNode;
 }
 
+/**
+ * 无冲突横向滚动行：
+ * 翻页箭头统一置于行标题右侧（绝不遮挡海报卡片，彻底避免点击/播放冲突）
+ */
 export default function ScrollableRow({
   children,
   scrollDistance = 960,
+  headerLeft,
+  headerRight,
 }: ScrollableRowProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const [showLeftScroll, setShowLeftScroll] = useState(false);
   const [showRightScroll, setShowRightScroll] = useState(false);
-  const [isHovered, setIsHovered] = useState(false);
 
   const checkScroll = () => {
     if (containerRef.current) {
       const { scrollWidth, clientWidth, scrollLeft } = containerRef.current;
-      const threshold = 2;
+      const threshold = 4;
       setShowRightScroll(scrollWidth - (scrollLeft + clientWidth) > threshold);
       setShowLeftScroll(scrollLeft > threshold);
     }
@@ -73,48 +80,48 @@ export default function ScrollableRow({
     });
   };
 
+  const hasScrollControls = showLeftScroll || showRightScroll;
+
   return (
-    <div
-      className='relative group/row -mx-2 sm:-mx-4'
-      onMouseEnter={() => {
-        setIsHovered(true);
-        checkScroll();
-      }}
-      onMouseLeave={() => setIsHovered(false)}
-    >
+    <div className='relative'>
+      {(headerLeft || headerRight || hasScrollControls) && (
+        <div className='mb-3.5 px-1 flex items-center justify-between gap-4'>
+          <div className='min-w-0'>{headerLeft}</div>
+          <div className='flex items-center gap-2.5 flex-shrink-0'>
+            {hasScrollControls && (
+              <div className='hidden sm:flex items-center gap-1.5'>
+                <button
+                  type='button'
+                  onClick={handleScrollLeftClick}
+                  disabled={!showLeftScroll}
+                  aria-label='向左滚动'
+                  className='w-8 h-8 rounded-full bg-black/5 hover:bg-black/15 dark:bg-white/[0.08] dark:hover:bg-white/20 border border-black/10 dark:border-white/10 text-gray-800 dark:text-white flex items-center justify-center transition-all disabled:opacity-25 disabled:cursor-not-allowed'
+                >
+                  <ChevronLeft className='w-4 h-4' />
+                </button>
+                <button
+                  type='button'
+                  onClick={handleScrollRightClick}
+                  disabled={!showRightScroll}
+                  aria-label='向右滚动'
+                  className='w-8 h-8 rounded-full bg-black/5 hover:bg-black/15 dark:bg-white/[0.08] dark:hover:bg-white/20 border border-black/10 dark:border-white/10 text-gray-800 dark:text-white flex items-center justify-center transition-all disabled:opacity-25 disabled:cursor-not-allowed'
+                >
+                  <ChevronRight className='w-4 h-4' />
+                </button>
+              </div>
+            )}
+            {headerRight}
+          </div>
+        </div>
+      )}
+
       <div
         ref={containerRef}
-        className='flex space-x-3 sm:space-x-4 overflow-x-auto scrollbar-hide pt-2 pb-6 sm:pb-8 px-2 sm:px-4'
+        className='flex space-x-4 sm:space-x-5 overflow-x-auto scrollbar-hide pt-2 pb-6 sm:pb-8 -mx-1 px-1'
         onScroll={checkScroll}
       >
         {children}
       </div>
-
-      {/* 网飞风左边缘渐变翻页轨 */}
-      {showLeftScroll && (
-        <button
-          onClick={handleScrollLeftClick}
-          aria-label='向左滚动'
-          className={`hidden sm:flex absolute left-0 top-2 bottom-8 w-12 md:w-14 items-center justify-center z-30 bg-gradient-to-r from-[#f5f5f5]/95 via-[#f5f5f5]/70 to-transparent dark:from-[#141414]/95 dark:via-[#141414]/75 dark:to-transparent text-gray-800 dark:text-white transition-opacity duration-200 hover:scale-105 ${
-            isHovered ? 'opacity-100' : 'opacity-0 pointer-events-none'
-          }`}
-        >
-          <ChevronLeft className='w-8 h-8 drop-shadow-lg' />
-        </button>
-      )}
-
-      {/* 网飞风右边缘渐变翻页轨 */}
-      {showRightScroll && (
-        <button
-          onClick={handleScrollRightClick}
-          aria-label='向右滚动'
-          className={`hidden sm:flex absolute right-0 top-2 bottom-8 w-12 md:w-14 items-center justify-center z-30 bg-gradient-to-l from-[#f5f5f5]/95 via-[#f5f5f5]/70 to-transparent dark:from-[#141414]/95 dark:via-[#141414]/75 dark:to-transparent text-gray-800 dark:text-white transition-opacity duration-200 hover:scale-105 ${
-            isHovered ? 'opacity-100' : 'opacity-0 pointer-events-none'
-          }`}
-        >
-          <ChevronRight className='w-8 h-8 drop-shadow-lg' />
-        </button>
-      )}
     </div>
   );
 }

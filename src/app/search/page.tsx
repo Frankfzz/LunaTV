@@ -764,8 +764,8 @@ function SearchPageClient() {
                   {viewMode === 'agg' ? (
                     <VirtualGrid
                       items={filteredAggResults}
-                      className='grid-cols-3 gap-x-2 px-0 sm:px-2 sm:grid-cols-[repeat(auto-fill,_minmax(11rem,_1fr))] sm:gap-x-8'
-                      rowGapClass='pb-14 sm:pb-20'
+                      className='grid-cols-2 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-5 gap-x-4 sm:gap-x-7'
+                      rowGapClass='pb-10 sm:pb-14'
                       estimateRowHeight={320}
                       renderItem={([mapKey, group]) => {
                         const title = group[0]?.title || '';
@@ -804,8 +804,8 @@ function SearchPageClient() {
                   ) : (
                     <VirtualGrid
                       items={filteredAllResults}
-                      className='grid-cols-3 gap-x-2 px-0 sm:px-2 sm:grid-cols-[repeat(auto-fill,_minmax(11rem,_1fr))] sm:gap-x-8'
-                      rowGapClass='pb-14 sm:pb-20'
+                      className='grid-cols-2 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-5 gap-x-4 sm:gap-x-7'
+                      rowGapClass='pb-10 sm:pb-14'
                       estimateRowHeight={320}
                       renderItem={(item) => (
                         <div

@@ -106,28 +106,30 @@ export default function ContinueWatching({ className }: ContinueWatchingProps) {
 
   return (
     <section className={`mb-10 ${className || ''}`}>
-      <div className='mb-3 px-1 flex items-center justify-between'>
-        <div className='flex items-center gap-2.5'>
-          <span className='w-1 h-5 rounded-full bg-[#E50914]' />
-          <h2 className='text-lg sm:text-xl font-bold tracking-tight text-gray-900 dark:text-white'>
-            继续观看
-          </h2>
-        </div>
-        {!loading && playRecords.length > 0 && (
-          <button
-            className='text-xs sm:text-sm text-gray-500 hover:text-[#E50914] dark:text-[#a3a3a3] dark:hover:text-white transition-colors'
-            onClick={async () => {
-              await clearAllPlayRecords();
-              setPlayRecords([]);
-            }}
-          >
-            清空记录
-          </button>
-        )}
-      </div>
-
-      {/* 16:9 宽屏电影剧照卡片行，与下方 2:3 竖版海报形成高级宽窄节奏 */}
-      <ScrollableRow>
+      {/* 16:9 宽屏电影剧照卡片行，与下方 2:3 竖版大海报形成宽窄节奏 */}
+      <ScrollableRow
+        headerLeft={
+          <div className='flex items-center gap-2.5'>
+            <span className='w-1 h-5 rounded-full bg-[#E50914]' />
+            <h2 className='text-lg sm:text-xl font-bold tracking-tight text-gray-900 dark:text-white'>
+              继续观看
+            </h2>
+          </div>
+        }
+        headerRight={
+          !loading && playRecords.length > 0 ? (
+            <button
+              className='text-xs sm:text-sm text-gray-500 hover:text-[#E50914] dark:text-[#a3a3a3] dark:hover:text-white transition-colors'
+              onClick={async () => {
+                await clearAllPlayRecords();
+                setPlayRecords([]);
+              }}
+            >
+              清空记录
+            </button>
+          ) : null
+        }
+      >
         {loading
           ? Array.from({ length: 5 }).map((_, index) => (
               <div

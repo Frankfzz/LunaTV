@@ -2,6 +2,7 @@
 
 'use client';
 
+import he from 'he';
 import { ChevronRight } from 'lucide-react';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
@@ -220,27 +221,30 @@ function HomeClient() {
           />
         </div>
 
-        <div className='max-w-[1440px] mx-auto'>
+        <div className='max-w-[1520px] mx-auto'>
           {activeTab === 'favorites' ? (
-            // 收藏夹视图
-            <section className='mb-8'>
-              <div className='mb-4 flex items-center justify-between'>
-                <h2 className='text-xl font-bold text-gray-800 dark:text-gray-200'>
-                  我的收藏
-                </h2>
+            // 收藏夹视图（5列大尺寸海报墙）
+            <section className='mb-10'>
+              <div className='mb-6 flex items-center justify-between'>
+                <div className='flex items-center gap-2.5'>
+                  <span className='w-1 h-6 rounded-full bg-[#E50914]' />
+                  <h2 className='text-2xl font-black tracking-tight text-gray-900 dark:text-white'>
+                    我的片单
+                  </h2>
+                </div>
                 {favoriteItems.length > 0 && (
                   <button
-                    className='text-sm text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200'
+                    className='text-sm text-gray-500 hover:text-[#E50914] dark:text-white/55 dark:hover:text-white transition-colors'
                     onClick={async () => {
                       await clearAllFavorites();
                       setFavoriteItems([]);
                     }}
                   >
-                    清空
+                    清空片单
                   </button>
                 )}
               </div>
-              <div className='justify-start grid grid-cols-3 gap-x-2 gap-y-14 sm:gap-y-20 px-0 sm:px-2 sm:grid-cols-[repeat(auto-fill,_minmax(11rem,_1fr))] sm:gap-x-8'>
+              <div className='grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-5 gap-x-4 sm:gap-x-7 gap-y-8 sm:gap-y-12'>
                 {favoriteItems.map((item) => (
                   <div key={item.id + item.source} className='w-full'>
                     <VideoCard
@@ -252,8 +256,8 @@ function HomeClient() {
                   </div>
                 ))}
                 {favoriteItems.length === 0 && (
-                  <div className='col-span-full text-center text-gray-500 py-8 dark:text-gray-400'>
-                    暂无收藏内容
+                  <div className='col-span-full text-center text-gray-500 py-16 dark:text-white/45'>
+                    片单还是空的，看到喜欢的影片点一下心形就能加入这里
                   </div>
                 )}
               </div>
@@ -273,40 +277,44 @@ function HomeClient() {
               />
 
               {/* 热门电影 */}
-              <section className='mb-8'>
-                <div className='mb-3 px-1 flex items-center justify-between'>
-                  <h2 className='text-lg sm:text-xl font-bold tracking-tight text-gray-900 dark:text-white'>
-                    热门电影
-                  </h2>
-                  <Link
-                    href='/douban?type=movie'
-                    className='group/more flex items-center text-xs sm:text-sm font-medium text-gray-500 hover:text-[#E50914] dark:text-[#a3a3a3] dark:hover:text-white transition-colors'
-                  >
-                    探索全部
-                    <ChevronRight className='w-4 h-4 ml-0.5 transition-transform group-hover/more:translate-x-0.5' />
-                  </Link>
-                </div>
-                <ScrollableRow>
+              <section className='mb-10'>
+                <ScrollableRow
+                  headerLeft={
+                    <div className='flex items-center gap-2.5'>
+                      <span className='w-1 h-5 rounded-full bg-[#E50914]' />
+                      <h2 className='text-lg sm:text-xl font-bold tracking-tight text-gray-900 dark:text-white'>
+                        热门电影
+                      </h2>
+                    </div>
+                  }
+                  headerRight={
+                    <Link
+                      href='/douban?type=movie'
+                      className='group/more flex items-center text-xs sm:text-sm font-medium text-gray-500 hover:text-[#E50914] dark:text-[#a3a3a3] dark:hover:text-white transition-colors'
+                    >
+                      探索全部
+                      <ChevronRight className='w-4 h-4 ml-0.5 transition-transform group-hover/more:translate-x-0.5' />
+                    </Link>
+                  }
+                >
                   {loading
-                    ? // 加载状态显示灰色占位数据
-                    Array.from({ length: 8 }).map((_, index) => (
+                    ? Array.from({ length: 6 }).map((_, index) => (
                       <div
                         key={index}
-                        className='min-w-[96px] w-24 sm:min-w-[180px] sm:w-44'
+                        className='min-w-[136px] w-[136px] sm:min-w-[215px] sm:w-[215px] lg:min-w-[240px] lg:w-[240px] flex-shrink-0'
                       >
                         <div className='relative aspect-[2/3] w-full overflow-hidden rounded-md cinema-shimmer' />
                         <div className='mt-2 h-3.5 w-3/4 rounded cinema-shimmer' />
                       </div>
                     ))
-                    : // 显示真实数据
-                    hotMovies.map((movie, index) => (
+                    : hotMovies.map((movie, index) => (
                       <div
                         key={index}
-                        className='min-w-[96px] w-24 sm:min-w-[180px] sm:w-44'
+                        className='min-w-[136px] w-[136px] sm:min-w-[215px] sm:w-[215px] lg:min-w-[240px] lg:w-[240px] flex-shrink-0'
                       >
                         <VideoCard
                           from='douban'
-                          title={movie.title}
+                          title={he.decode(movie.title || '')}
                           poster={movie.poster}
                           douban_id={Number(movie.id)}
                           rate={movie.rate}
@@ -319,40 +327,44 @@ function HomeClient() {
               </section>
 
               {/* 热门剧集 */}
-              <section className='mb-8'>
-                <div className='mb-3 px-1 flex items-center justify-between'>
-                  <h2 className='text-lg sm:text-xl font-bold tracking-tight text-gray-900 dark:text-white'>
-                    热门剧集
-                  </h2>
-                  <Link
-                    href='/douban?type=tv'
-                    className='group/more flex items-center text-xs sm:text-sm font-medium text-gray-500 hover:text-[#E50914] dark:text-[#a3a3a3] dark:hover:text-white transition-colors'
-                  >
-                    探索全部
-                    <ChevronRight className='w-4 h-4 ml-0.5 transition-transform group-hover/more:translate-x-0.5' />
-                  </Link>
-                </div>
-                <ScrollableRow>
+              <section className='mb-10'>
+                <ScrollableRow
+                  headerLeft={
+                    <div className='flex items-center gap-2.5'>
+                      <span className='w-1 h-5 rounded-full bg-[#E50914]' />
+                      <h2 className='text-lg sm:text-xl font-bold tracking-tight text-gray-900 dark:text-white'>
+                        热门剧集
+                      </h2>
+                    </div>
+                  }
+                  headerRight={
+                    <Link
+                      href='/douban?type=tv'
+                      className='group/more flex items-center text-xs sm:text-sm font-medium text-gray-500 hover:text-[#E50914] dark:text-[#a3a3a3] dark:hover:text-white transition-colors'
+                    >
+                      探索全部
+                      <ChevronRight className='w-4 h-4 ml-0.5 transition-transform group-hover/more:translate-x-0.5' />
+                    </Link>
+                  }
+                >
                   {loading
-                    ? // 加载状态显示灰色占位数据
-                    Array.from({ length: 8 }).map((_, index) => (
+                    ? Array.from({ length: 6 }).map((_, index) => (
                       <div
                         key={index}
-                        className='min-w-[96px] w-24 sm:min-w-[180px] sm:w-44'
+                        className='min-w-[136px] w-[136px] sm:min-w-[215px] sm:w-[215px] lg:min-w-[240px] lg:w-[240px] flex-shrink-0'
                       >
                         <div className='relative aspect-[2/3] w-full overflow-hidden rounded-md cinema-shimmer' />
                         <div className='mt-2 h-3.5 w-3/4 rounded cinema-shimmer' />
                       </div>
                     ))
-                    : // 显示真实数据
-                    hotTvShows.map((show, index) => (
+                    : hotTvShows.map((show, index) => (
                       <div
                         key={index}
-                        className='min-w-[96px] w-24 sm:min-w-[180px] sm:w-44'
+                        className='min-w-[136px] w-[136px] sm:min-w-[215px] sm:w-[215px] lg:min-w-[240px] lg:w-[240px] flex-shrink-0'
                       >
                         <VideoCard
                           from='douban'
-                          title={show.title}
+                          title={he.decode(show.title || '')}
                           poster={show.poster}
                           douban_id={Number(show.id)}
                           rate={show.rate}
@@ -364,34 +376,37 @@ function HomeClient() {
               </section>
 
               {/* 每日新番放送 */}
-              <section className='mb-8'>
-                <div className='mb-3 px-1 flex items-center justify-between'>
-                  <h2 className='text-lg sm:text-xl font-bold tracking-tight text-gray-900 dark:text-white'>
-                    今日新番放送
-                  </h2>
-                  <Link
-                    href='/douban?type=anime'
-                    className='group/more flex items-center text-xs sm:text-sm font-medium text-gray-500 hover:text-[#E50914] dark:text-[#a3a3a3] dark:hover:text-white transition-colors'
-                  >
-                    探索全部
-                    <ChevronRight className='w-4 h-4 ml-0.5 transition-transform group-hover/more:translate-x-0.5' />
-                  </Link>
-                </div>
-                <ScrollableRow>
+              <section className='mb-10'>
+                <ScrollableRow
+                  headerLeft={
+                    <div className='flex items-center gap-2.5'>
+                      <span className='w-1 h-5 rounded-full bg-[#E50914]' />
+                      <h2 className='text-lg sm:text-xl font-bold tracking-tight text-gray-900 dark:text-white'>
+                        今日新番放送
+                      </h2>
+                    </div>
+                  }
+                  headerRight={
+                    <Link
+                      href='/douban?type=anime'
+                      className='group/more flex items-center text-xs sm:text-sm font-medium text-gray-500 hover:text-[#E50914] dark:text-[#a3a3a3] dark:hover:text-white transition-colors'
+                    >
+                      探索全部
+                      <ChevronRight className='w-4 h-4 ml-0.5 transition-transform group-hover/more:translate-x-0.5' />
+                    </Link>
+                  }
+                >
                   {loading
-                    ? // 加载状态显示灰色占位数据
-                    Array.from({ length: 8 }).map((_, index) => (
+                    ? Array.from({ length: 6 }).map((_, index) => (
                       <div
                         key={index}
-                        className='min-w-[96px] w-24 sm:min-w-[180px] sm:w-44'
+                        className='min-w-[136px] w-[136px] sm:min-w-[215px] sm:w-[215px] lg:min-w-[240px] lg:w-[240px] flex-shrink-0'
                       >
                         <div className='relative aspect-[2/3] w-full overflow-hidden rounded-md cinema-shimmer' />
                         <div className='mt-2 h-3.5 w-3/4 rounded cinema-shimmer' />
                       </div>
                     ))
-                    : // 展示当前日期的番剧
-                    (() => {
-                      // 获取当前日期对应的星期
+                    : (() => {
                       const today = new Date();
                       const weekdays = [
                         'Sun',
@@ -404,7 +419,6 @@ function HomeClient() {
                       ];
                       const currentWeekday = weekdays[today.getDay()];
 
-                      // 找到当前星期对应的番剧数据
                       const todayAnimes =
                         bangumiCalendarData.find(
                           (item) => item.weekday.en === currentWeekday
@@ -413,11 +427,11 @@ function HomeClient() {
                       return todayAnimes.map((anime, index) => (
                         <div
                           key={`${anime.id}-${index}`}
-                          className='min-w-[96px] w-24 sm:min-w-[180px] sm:w-44'
+                          className='min-w-[136px] w-[136px] sm:min-w-[215px] sm:w-[215px] lg:min-w-[240px] lg:w-[240px] flex-shrink-0'
                         >
                           <VideoCard
                             from='douban'
-                            title={anime.name_cn || anime.name}
+                            title={he.decode(anime.name_cn || anime.name || '')}
                             poster={
                               anime.images.large ||
                               anime.images.common ||
@@ -437,40 +451,44 @@ function HomeClient() {
               </section>
 
               {/* 热门综艺 */}
-              <section className='mb-8'>
-                <div className='mb-3 px-1 flex items-center justify-between'>
-                  <h2 className='text-lg sm:text-xl font-bold tracking-tight text-gray-900 dark:text-white'>
-                    热门综艺
-                  </h2>
-                  <Link
-                    href='/douban?type=show'
-                    className='group/more flex items-center text-xs sm:text-sm font-medium text-gray-500 hover:text-[#E50914] dark:text-[#a3a3a3] dark:hover:text-white transition-colors'
-                  >
-                    探索全部
-                    <ChevronRight className='w-4 h-4 ml-0.5 transition-transform group-hover/more:translate-x-0.5' />
-                  </Link>
-                </div>
-                <ScrollableRow>
+              <section className='mb-10'>
+                <ScrollableRow
+                  headerLeft={
+                    <div className='flex items-center gap-2.5'>
+                      <span className='w-1 h-5 rounded-full bg-[#E50914]' />
+                      <h2 className='text-lg sm:text-xl font-bold tracking-tight text-gray-900 dark:text-white'>
+                        热门综艺
+                      </h2>
+                    </div>
+                  }
+                  headerRight={
+                    <Link
+                      href='/douban?type=show'
+                      className='group/more flex items-center text-xs sm:text-sm font-medium text-gray-500 hover:text-[#E50914] dark:text-[#a3a3a3] dark:hover:text-white transition-colors'
+                    >
+                      探索全部
+                      <ChevronRight className='w-4 h-4 ml-0.5 transition-transform group-hover/more:translate-x-0.5' />
+                    </Link>
+                  }
+                >
                   {loading
-                    ? // 加载状态显示灰色占位数据
-                    Array.from({ length: 8 }).map((_, index) => (
+                    ? Array.from({ length: 6 }).map((_, index) => (
                       <div
                         key={index}
-                        className='min-w-[96px] w-24 sm:min-w-[180px] sm:w-44'
+                        className='min-w-[136px] w-[136px] sm:min-w-[215px] sm:w-[215px] lg:min-w-[240px] lg:w-[240px] flex-shrink-0'
                       >
                         <div className='relative aspect-[2/3] w-full overflow-hidden rounded-md cinema-shimmer' />
                         <div className='mt-2 h-3.5 w-3/4 rounded cinema-shimmer' />
                       </div>
                     ))
-                    : // 显示真实数据
-                    hotVarietyShows.map((show, index) => (
+                    : hotVarietyShows.map((show, index) => (
                       <div
                         key={index}
-                        className='min-w-[96px] w-24 sm:min-w-[180px] sm:w-44'
+                        className='min-w-[136px] w-[136px] sm:min-w-[215px] sm:w-[215px] lg:min-w-[240px] lg:w-[240px] flex-shrink-0'
                       >
                         <VideoCard
                           from='douban'
-                          title={show.title}
+                          title={he.decode(show.title || '')}
                           poster={show.poster}
                           douban_id={Number(show.id)}
                           rate={show.rate}
