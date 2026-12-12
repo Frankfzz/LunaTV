@@ -683,45 +683,10 @@ const VideoCard = forwardRef<VideoCardHandle, VideoCardProps>(function VideoCard
             </div>
           )}
 
-          {/* 年份徽章 */}
-          {config.showYear && actualYear && actualYear !== 'unknown' && actualYear.trim() !== '' && (
+          {/* 顶部右上角：最多只保留 1 个极简毛玻璃角标（剧集优先，否则评分） */}
+          {actualEpisodes && actualEpisodes > 1 ? (
             <div
-              className="absolute top-2 bg-black/50 text-white text-xs font-medium px-2 py-1 rounded backdrop-blur-sm shadow-sm transition-all duration-300 ease-out group-hover:opacity-90 left-2"
-              style={{
-                WebkitUserSelect: 'none',
-                userSelect: 'none',
-                WebkitTouchCallout: 'none',
-              } as React.CSSProperties}
-              onContextMenu={(e) => {
-                e.preventDefault();
-                return false;
-              }}
-            >
-              {actualYear}
-            </div>
-          )}
-
-          {/* 徽章 */}
-          {config.showRating && rate && (
-            <div
-              className='absolute top-2 right-2 bg-black/75 backdrop-blur-md text-[#f5c518] border border-white/15 text-[11px] font-bold px-1.5 py-0.5 rounded shadow-md transition-all duration-300 ease-out group-hover:scale-105'
-              style={{
-                WebkitUserSelect: 'none',
-                userSelect: 'none',
-                WebkitTouchCallout: 'none',
-              } as React.CSSProperties}
-              onContextMenu={(e) => {
-                e.preventDefault();
-                return false;
-              }}
-            >
-              ★ {rate}
-            </div>
-          )}
-
-          {actualEpisodes && actualEpisodes > 1 && (
-            <div
-              className='absolute top-2 right-2 bg-black/75 backdrop-blur-md text-white/95 border border-white/15 text-[11px] font-semibold px-2 py-0.5 rounded shadow-md transition-all duration-300 ease-out group-hover:scale-105'
+              className='absolute top-2.5 right-2.5 bg-black/70 backdrop-blur-md text-white/90 border border-white/10 text-[11px] font-medium px-2 py-0.5 rounded shadow-md transition-all duration-300 ease-out group-hover:scale-105'
               style={{
                 WebkitUserSelect: 'none',
                 userSelect: 'none',
@@ -736,7 +701,22 @@ const VideoCard = forwardRef<VideoCardHandle, VideoCardProps>(function VideoCard
                 ? `${currentEpisode}/${actualEpisodes}`
                 : `${actualEpisodes}集`}
             </div>
-          )}
+          ) : config.showRating && rate ? (
+            <div
+              className='absolute top-2.5 right-2.5 bg-black/70 backdrop-blur-md text-[#f5c518] border border-white/10 text-[11px] font-bold px-1.5 py-0.5 rounded shadow-md transition-all duration-300 ease-out group-hover:scale-105'
+              style={{
+                WebkitUserSelect: 'none',
+                userSelect: 'none',
+                WebkitTouchCallout: 'none',
+              } as React.CSSProperties}
+              onContextMenu={(e) => {
+                e.preventDefault();
+                return false;
+              }}
+            >
+              ★ {rate}
+            </div>
+          ) : null}
 
           {/* 豆瓣链接 */}
           {config.showDoubanLink && actualDoubanId && actualDoubanId !== 0 && (
@@ -812,7 +792,7 @@ const VideoCard = forwardRef<VideoCardHandle, VideoCardProps>(function VideoCard
                   } as React.CSSProperties}
                 >
                   <div
-                    className='bg-gray-700 text-white text-xs font-bold w-6 h-6 sm:w-7 sm:h-7 rounded-full flex items-center justify-center shadow-md hover:bg-gray-600 hover:scale-[1.1] transition-all duration-300 ease-out cursor-pointer'
+                    className='bg-black/75 backdrop-blur-md border border-white/15 text-white/90 text-[11px] font-medium px-2 py-0.5 rounded shadow-md hover:bg-[#E50914] hover:border-[#E50914] transition-all duration-200 ease-out cursor-pointer'
                     style={{
                       WebkitUserSelect: 'none',
                       userSelect: 'none',
@@ -823,7 +803,7 @@ const VideoCard = forwardRef<VideoCardHandle, VideoCardProps>(function VideoCard
                       return false;
                     }}
                   >
-                    {sourceCount}
+                    {sourceCount} 源
                   </div>
 
                   {/* 播放源详情悬浮框 */}
@@ -860,7 +840,7 @@ const VideoCard = forwardRef<VideoCardHandle, VideoCardProps>(function VideoCard
                         }}
                       >
                         <div
-                          className='bg-gray-800/90 backdrop-blur-sm text-white text-xs sm:text-xs rounded-lg shadow-xl border border-white/10 p-1.5 sm:p-2 min-w-[100px] sm:min-w-[120px] max-w-[140px] sm:max-w-[200px] overflow-hidden'
+                          className='bg-[#1c1c1f]/95 backdrop-blur-md text-white text-xs rounded-lg shadow-2xl border border-white/10 p-2 min-w-[110px] sm:min-w-[130px] max-w-[160px] sm:max-w-[200px] overflow-hidden'
                           style={{
                             WebkitUserSelect: 'none',
                             userSelect: 'none',
@@ -872,11 +852,11 @@ const VideoCard = forwardRef<VideoCardHandle, VideoCardProps>(function VideoCard
                           }}
                         >
                           {/* 单列布局 */}
-                          <div className='space-y-0.5 sm:space-y-1'>
+                          <div className='space-y-1'>
                             {displaySources.map((sourceName, index) => (
-                              <div key={index} className='flex items-center gap-1 sm:gap-1.5'>
-                                <div className='w-0.5 h-0.5 sm:w-1 sm:h-1 bg-blue-400 rounded-full flex-shrink-0'></div>
-                                <span className='truncate text-[10px] sm:text-xs leading-tight' title={sourceName}>
+                              <div key={index} className='flex items-center gap-1.5'>
+                                <div className='w-1 h-1 bg-[#E50914] rounded-full flex-shrink-0'></div>
+                                <span className='truncate text-[11px] sm:text-xs leading-tight text-white/90' title={sourceName}>
                                   {sourceName}
                                 </span>
                               </div>
@@ -885,15 +865,15 @@ const VideoCard = forwardRef<VideoCardHandle, VideoCardProps>(function VideoCard
 
                           {/* 显示更多提示 */}
                           {hasMore && (
-                            <div className='mt-1 sm:mt-2 pt-1 sm:pt-1.5 border-t border-gray-700/50'>
-                              <div className='flex items-center justify-center text-gray-400'>
+                            <div className='mt-1.5 pt-1.5 border-t border-white/10'>
+                              <div className='flex items-center justify-center text-white/50'>
                                 <span className='text-[10px] sm:text-xs font-medium'>+{remainingCount} 播放源</span>
                               </div>
                             </div>
                           )}
 
                           {/* 小箭头 */}
-                          <div className='absolute top-full right-2 sm:right-3 w-0 h-0 border-l-[4px] border-r-[4px] border-t-[4px] sm:border-l-[6px] sm:border-r-[6px] sm:border-t-[6px] border-transparent border-t-gray-800/90'></div>
+                          <div className='absolute top-full right-2 sm:right-3 w-0 h-0 border-l-[4px] border-r-[4px] border-t-[4px] sm:border-l-[6px] sm:border-r-[6px] sm:border-t-[6px] border-transparent border-t-[#1c1c1f]'></div>
                         </div>
                       </div>
                     );
@@ -956,7 +936,7 @@ const VideoCard = forwardRef<VideoCardHandle, VideoCardProps>(function VideoCard
             } as React.CSSProperties}
           >
             <span
-              className='block text-[13px] font-medium truncate text-gray-800 dark:text-[#d4d4d4] transition-colors duration-200 ease-in-out group-hover:text-[#E50914] dark:group-hover:text-white peer'
+              className='block text-[13.5px] font-medium truncate text-gray-900 dark:text-[#e5e5e5] transition-colors duration-200 ease-in-out group-hover:text-[#E50914] dark:group-hover:text-white peer'
               style={{
                 WebkitUserSelect: 'none',
                 userSelect: 'none',
@@ -971,7 +951,7 @@ const VideoCard = forwardRef<VideoCardHandle, VideoCardProps>(function VideoCard
             </span>
             {/* 自定义 tooltip */}
             <div
-              className='absolute bottom-full left-1/2 transform -translate-x-1/2 mb-2 px-3 py-1 bg-gray-800 text-white text-xs rounded-md shadow-lg opacity-0 invisible peer-hover:opacity-100 peer-hover:visible transition-all duration-200 ease-out delay-100 whitespace-nowrap pointer-events-none'
+              className='absolute bottom-full left-1/2 transform -translate-x-1/2 mb-2 px-3 py-1 bg-[#1c1c1f] border border-white/10 text-white text-xs rounded-md shadow-2xl opacity-0 invisible peer-hover:opacity-100 peer-hover:visible transition-all duration-200 ease-out delay-100 whitespace-nowrap pointer-events-none'
               style={{
                 WebkitUserSelect: 'none',
                 userSelect: 'none',
@@ -984,7 +964,7 @@ const VideoCard = forwardRef<VideoCardHandle, VideoCardProps>(function VideoCard
             >
               {actualTitle}
               <div
-                className='absolute top-full left-1/2 transform -translate-x-1/2 w-0 h-0 border-l-4 border-r-4 border-t-4 border-transparent border-t-gray-800'
+                className='absolute top-full left-1/2 transform -translate-x-1/2 w-0 h-0 border-l-4 border-r-4 border-t-4 border-transparent border-t-[#1c1c1f]'
                 style={{
                   WebkitUserSelect: 'none',
                   userSelect: 'none',
@@ -993,21 +973,24 @@ const VideoCard = forwardRef<VideoCardHandle, VideoCardProps>(function VideoCard
               ></div>
             </div>
           </div>
-          {config.showSourceName && source_name && (
-            <span
-              className='block text-xs text-gray-500 dark:text-gray-400 mt-1'
-              style={{
-                WebkitUserSelect: 'none',
-                userSelect: 'none',
-                WebkitTouchCallout: 'none',
-              } as React.CSSProperties}
-              onContextMenu={(e) => {
-                e.preventDefault();
-                return false;
-              }}
-            >
+          {(() => {
+            const yearLabel =
+              config.showYear &&
+              actualYear &&
+              actualYear !== 'unknown' &&
+              actualYear.trim() !== ''
+                ? actualYear.trim()
+                : '';
+            const srcLabel =
+              config.showSourceName && source_name ? source_name : '';
+            const subtitleText = [yearLabel, srcLabel]
+              .filter(Boolean)
+              .join(' · ');
+            if (!subtitleText && origin !== 'live') return null;
+
+            return (
               <span
-                className='inline-block border rounded px-1.5 py-0.5 text-[11px] border-gray-400/50 dark:border-white/15 transition-all duration-200 ease-in-out group-hover:border-[#E50914]/70 group-hover:text-[#E50914] dark:group-hover:text-white'
+                className='flex items-center gap-1 text-[11.5px] text-gray-500 dark:text-white/45 truncate mt-0.5'
                 style={{
                   WebkitUserSelect: 'none',
                   userSelect: 'none',
@@ -1019,12 +1002,12 @@ const VideoCard = forwardRef<VideoCardHandle, VideoCardProps>(function VideoCard
                 }}
               >
                 {origin === 'live' && (
-                  <Radio size={12} className="inline-block text-gray-500 dark:text-gray-400 mr-1.5" />
+                  <Radio size={11} className='inline-block flex-shrink-0 text-[#E50914]' />
                 )}
-                {source_name}
+                <span className='truncate'>{subtitleText}</span>
               </span>
-            </span>
-          )}
+            );
+          })()}
         </div>
       </div>
 

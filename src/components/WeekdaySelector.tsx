@@ -54,11 +54,11 @@ const WeekdaySelector: React.FC<WeekdaySelectorProps> = ({
               onWeekdayChange(weekday.value);
             }}
             className={`
-              relative z-10 px-2 py-1 sm:px-4 sm:py-2 text-xs sm:text-sm font-medium rounded-full transition-all duration-200 whitespace-nowrap
+              relative z-10 px-2.5 py-1 sm:px-3.5 sm:py-1.5 text-xs sm:text-sm font-medium rounded-full transition-all duration-200 whitespace-nowrap
               ${
                 isActive
-                  ? 'text-green-600 dark:text-green-400 font-semibold'
-                  : 'text-gray-600 hover:text-gray-800 dark:text-gray-400 dark:hover:text-gray-200 cursor-pointer'
+                  ? 'bg-[#E50914] text-white font-semibold shadow-sm'
+                  : 'text-gray-600 hover:text-gray-900 dark:text-white/60 dark:hover:text-white cursor-pointer'
               }
             `}
             title={weekday.label}

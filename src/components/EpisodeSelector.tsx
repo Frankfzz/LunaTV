@@ -1,5 +1,6 @@
 /* eslint-disable @next/next/no-img-element */
 
+import { AlertCircle, Tv } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import React, {
   useCallback,
@@ -10,7 +11,7 @@ import React, {
 } from 'react';
 
 import { SearchResult } from '@/lib/types';
-import { getVideoResolutionFromM3u8, processImageUrl } from '@/lib/utils';
+import { getVideoResolutionFromM3u8 } from '@/lib/utils';
 
 // 定义视频信息类型
 interface VideoInfo {
@@ -349,47 +350,53 @@ const EpisodeSelector: React.FC<EpisodeSelectorProps> = ({
   );
 
   return (
-    <div className='md:ml-2 px-4 py-0 h-full rounded-xl bg-black/10 dark:bg-white/5 flex flex-col border border-white/0 dark:border-white/30 overflow-hidden'>
-      {/* 主要的 Tab 切换 - 无缝融入设计 */}
-      <div className='flex mb-1 -mx-6 flex-shrink-0'>
+    <div className='h-full rounded-xl bg-white/90 dark:bg-[#18181b] border border-black/[0.06] dark:border-white/[0.07] flex flex-col overflow-hidden shadow-xl'>
+      {/* 主要的 Tab 切换 */}
+      <div className='flex border-b border-black/[0.06] dark:border-white/[0.07] flex-shrink-0'>
         {totalEpisodes > 1 && (
-          <div
+          <button
+            type='button'
             onClick={() => setActiveTab('episodes')}
-            className={`flex-1 py-3 px-6 text-center cursor-pointer transition-all duration-200 font-medium
-              ${activeTab === 'episodes'
-                ? 'text-[#E50914] dark:text-[#E50914]'
-                : 'text-gray-700 hover:text-[#E50914] bg-black/5 dark:bg-white/5 dark:text-gray-300 dark:hover:text-green-400 hover:bg-black/3 dark:hover:bg-white/3'
-              }
-            `.trim()}
+            className={`relative flex-1 py-3.5 px-4 text-center cursor-pointer transition-colors duration-200 ${
+              activeTab === 'episodes'
+                ? 'text-sm font-semibold text-gray-900 dark:text-white'
+                : 'text-sm font-medium text-gray-500 hover:text-gray-900 dark:text-white/50 dark:hover:text-white'
+            }`}
           >
             选集
-          </div>
+            {activeTab === 'episodes' && (
+              <span className='absolute bottom-0 left-6 right-6 h-[2px] rounded-full bg-[#E50914]' />
+            )}
+          </button>
         )}
-        <div
+        <button
+          type='button'
           onClick={handleSourceTabClick}
-          className={`flex-1 py-3 px-6 text-center cursor-pointer transition-all duration-200 font-medium
-            ${activeTab === 'sources'
-              ? 'text-[#E50914] dark:text-[#E50914]'
-              : 'text-gray-700 hover:text-[#E50914] bg-black/5 dark:bg-white/5 dark:text-gray-300 dark:hover:text-green-400 hover:bg-black/3 dark:hover:bg-white/3'
-            }
-          `.trim()}
+          className={`relative flex-1 py-3.5 px-4 text-center cursor-pointer transition-colors duration-200 ${
+            activeTab === 'sources'
+              ? 'text-sm font-semibold text-gray-900 dark:text-white'
+              : 'text-sm font-medium text-gray-500 hover:text-gray-900 dark:text-white/50 dark:hover:text-white'
+          }`}
         >
           换源
-        </div>
+          {activeTab === 'sources' && (
+            <span className='absolute bottom-0 left-6 right-6 h-[2px] rounded-full bg-[#E50914]' />
+          )}
+        </button>
       </div>
 
       {/* 选集 Tab 内容 */}
       {activeTab === 'episodes' && (
-        <>
+        <div className='px-4 pt-3 pb-4 flex-1 min-h-0 flex flex-col'>
           {/* 分类标签 */}
-          <div className='flex items-center gap-4 mb-4 border-b border-gray-300 dark:border-gray-700 -mx-6 px-6 flex-shrink-0'>
+          <div className='flex items-center gap-2 mb-3 border-b border-black/[0.06] dark:border-white/[0.07] flex-shrink-0'>
             <div
-              className='flex-1 overflow-x-auto'
+              className='flex-1 overflow-x-auto scrollbar-hide'
               ref={categoryContainerRef}
               onMouseEnter={() => setIsCategoryHovered(true)}
               onMouseLeave={() => setIsCategoryHovered(false)}
             >
-              <div className='flex gap-2 min-w-max'>
+              <div className='flex gap-1.5 min-w-max'>
                 {categories.map((label, idx) => {
                   const isActive = idx === displayPage;
                   return (
@@ -399,32 +406,31 @@ const EpisodeSelector: React.FC<EpisodeSelectorProps> = ({
                         buttonRefs.current[idx] = el;
                       }}
                       onClick={() => handleCategoryClick(idx)}
-                      className={`w-20 relative py-2 text-sm font-medium transition-colors whitespace-nowrap flex-shrink-0 text-center 
-                        ${isActive
-                          ? 'text-[#E50914] dark:text-[#E50914]'
-                          : 'text-gray-700 hover:text-[#E50914] dark:text-gray-300 dark:hover:text-green-400'
-                        }
-                      `.trim()}
+                      className={`px-3 relative py-2 text-xs font-medium transition-colors whitespace-nowrap flex-shrink-0 text-center ${
+                        isActive
+                          ? 'text-gray-900 dark:text-white font-semibold'
+                          : 'text-gray-500 hover:text-gray-900 dark:text-white/50 dark:hover:text-white'
+                      }`}
                     >
                       {label}
                       {isActive && (
-                        <div className='absolute bottom-0 left-0 right-0 h-0.5 bg-[#E50914] dark:bg-green-400' />
+                        <div className='absolute bottom-0 left-1 right-1 h-0.5 rounded-full bg-[#E50914]' />
                       )}
                     </button>
                   );
                 })}
               </div>
             </div>
-            {/* 向上/向下按钮 */}
+            {/* 升序/倒序按钮 */}
             <button
-              className='flex-shrink-0 w-8 h-8 rounded-md flex items-center justify-center text-gray-700 hover:text-[#E50914] hover:bg-gray-100 dark:text-gray-300 dark:hover:text-green-400 dark:hover:bg-white/20 transition-colors transform translate-y-[-4px]'
+              className='flex-shrink-0 w-7 h-7 rounded-md flex items-center justify-center text-gray-500 hover:text-gray-900 hover:bg-black/5 dark:text-white/50 dark:hover:text-white dark:hover:bg-white/[0.08] transition-colors mb-1'
               onClick={() => {
-                // 切换集数排序（正序/倒序）
                 setDescending((prev) => !prev);
               }}
+              title={descending ? '切换为正序' : '切换为倒序'}
             >
               <svg
-                className='w-4 h-4'
+                className='w-3.5 h-3.5'
                 fill='none'
                 stroke='currentColor'
                 viewBox='0 0 24 24'
@@ -440,7 +446,7 @@ const EpisodeSelector: React.FC<EpisodeSelectorProps> = ({
           </div>
 
           {/* 集数网格 */}
-          <div className='flex flex-wrap gap-3 overflow-y-auto flex-1 content-start pb-4'>
+          <div className='grid grid-cols-5 sm:grid-cols-6 lg:grid-cols-4 xl:grid-cols-5 gap-2 overflow-y-auto pr-0.5 content-start flex-1'>
             {(() => {
               const len = currentEnd - currentStart + 1;
               const episodes = Array.from({ length: len }, (_, i) =>
@@ -453,11 +459,11 @@ const EpisodeSelector: React.FC<EpisodeSelectorProps> = ({
                 <button
                   key={episodeNumber}
                   onClick={() => handleEpisodeClick(episodeNumber - 1)}
-                  className={`h-10 min-w-10 px-3 py-2 flex items-center justify-center text-sm font-medium rounded-md transition-all duration-200 whitespace-nowrap font-mono
-                    ${isActive
-                      ? 'bg-[#E50914] text-white shadow-lg shadow-green-500/25 dark:bg-[#E50914]'
-                      : 'bg-gray-200 text-gray-700 hover:bg-gray-300 hover:scale-105 dark:bg-white/10 dark:text-gray-300 dark:hover:bg-white/20'
-                    }`.trim()}
+                  className={`h-9 px-2 flex items-center justify-center text-xs sm:text-sm rounded-md transition-all duration-200 whitespace-nowrap font-mono ${
+                    isActive
+                      ? 'bg-[#E50914] text-white font-semibold shadow-[0_4px_14px_rgba(229,9,20,0.35)]'
+                      : 'bg-black/[0.04] hover:bg-black/[0.08] dark:bg-white/[0.05] dark:hover:bg-white/[0.11] text-gray-700 dark:text-white/80'
+                  }`}
                 >
                   {(() => {
                     const title = episodes_titles?.[episodeNumber - 1];
@@ -475,26 +481,26 @@ const EpisodeSelector: React.FC<EpisodeSelectorProps> = ({
               );
             })}
           </div>
-        </>
+        </div>
       )}
 
       {/* 换源 Tab 内容 */}
       {activeTab === 'sources' && (
-        <div className='flex flex-col h-full mt-4'>
-          {sourceSearchLoading && (
+        <div className='px-4 pt-3 pb-4 flex-1 min-h-0 flex flex-col'>
+          {sourceSearchLoading && availableSources.length === 0 && (
             <div className='flex items-center justify-center py-8'>
-              <div className='animate-spin rounded-full h-8 w-8 border-b-2 border-[#E50914]'></div>
-              <span className='ml-2 text-sm text-gray-600 dark:text-gray-300'>
-                搜索中...
+              <div className='animate-spin rounded-full h-5 w-5 border-2 border-white/15 border-t-[#E50914]'></div>
+              <span className='ml-2.5 text-xs text-gray-500 dark:text-white/60'>
+                正在并发检索线路...
               </span>
             </div>
           )}
 
-          {sourceSearchError && (
-            <div className='flex items-center justify-center py-8'>
+          {sourceSearchError && availableSources.length === 0 && (
+            <div className='flex items-center justify-center py-10'>
               <div className='text-center'>
-                <div className='text-red-500 text-2xl mb-2'>⚠️</div>
-                <p className='text-sm text-red-600 dark:text-red-400'>
+                <AlertCircle className='w-6 h-6 mx-auto mb-2 text-[#E50914]/80' strokeWidth={1.75} />
+                <p className='text-xs text-gray-600 dark:text-white/60'>
                   {sourceSearchError}
                 </p>
               </div>
@@ -504,21 +510,19 @@ const EpisodeSelector: React.FC<EpisodeSelectorProps> = ({
           {!sourceSearchLoading &&
             !sourceSearchError &&
             availableSources.length === 0 && (
-              <div className='flex items-center justify-center py-8'>
+              <div className='flex items-center justify-center py-10'>
                 <div className='text-center'>
-                  <div className='text-gray-400 text-2xl mb-2'>📺</div>
-                  <p className='text-sm text-gray-600 dark:text-gray-300'>
+                  <Tv className='w-6 h-6 mx-auto mb-2 text-gray-400 dark:text-white/35' strokeWidth={1.75} />
+                  <p className='text-xs text-gray-500 dark:text-white/50'>
                     暂无可用的换源
                   </p>
                 </div>
               </div>
             )}
 
-          {!sourceSearchLoading &&
-            !sourceSearchError &&
-            availableSources.length > 0 && (
-              <div className='flex-1 overflow-y-auto space-y-2 pb-20'>
-                {availableSources
+          {availableSources.length > 0 && (
+              <div className='flex-1 overflow-y-auto space-y-1.5 pr-0.5'>
+                {[...availableSources]
                   .sort((a, b) => {
                     const aIsCurrent =
                       a.source?.toString() === currentSource?.toString() &&
@@ -530,136 +534,104 @@ const EpisodeSelector: React.FC<EpisodeSelectorProps> = ({
                     if (!aIsCurrent && bIsCurrent) return 1;
                     return 0;
                   })
-                  .map((source, index) => {
+                  .map((source) => {
                     const isCurrentSource =
                       source.source?.toString() === currentSource?.toString() &&
                       source.id?.toString() === currentId?.toString();
+                    const sourceKey = `${source.source}-${source.id}`;
+                    const videoInfo = videoInfoMap.get(sourceKey);
+
                     return (
                       <div
-                        key={`${source.source}-${source.id}`}
+                        key={sourceKey}
                         onClick={() =>
                           !isCurrentSource && handleSourceClick(source)
                         }
-                        className={`flex items-start gap-3 px-3 py-3 rounded-lg transition-all select-none duration-200 relative
-                      ${isCurrentSource
-                            ? 'bg-gray-100 dark:bg-white/[0.09] border border-[#E50914]/80 shadow-md'
-                            : 'bg-transparent border border-transparent hover:bg-gray-100/70 dark:hover:bg-white/[0.06] cursor-pointer'
-                          }`.trim()}
+                        className={`px-3.5 py-3 rounded-lg transition-all select-none duration-200 ${
+                          isCurrentSource
+                            ? 'bg-black/[0.04] dark:bg-white/[0.07] border border-[#E50914]/75'
+                            : 'border border-transparent hover:bg-black/[0.03] dark:hover:bg-white/[0.04] cursor-pointer'
+                        }`}
                       >
-                        {/* 封面 */}
-                        <div className='flex-shrink-0 w-12 h-20 bg-gray-300 dark:bg-gray-600 rounded overflow-hidden'>
-                          {source.episodes && source.episodes.length > 0 && (
-                            <img
-                              src={processImageUrl(source.poster)}
-                              alt={source.title}
-                              className='w-full h-full object-cover'
-                              onError={(e) => {
-                                const target = e.target as HTMLImageElement;
-                                target.style.display = 'none';
-                              }}
-                            />
+                        {/* 顶行：状态点 + 源名称 | 画质徽章 */}
+                        <div className='flex items-center justify-between gap-2'>
+                          <div className='flex items-center gap-2 min-w-0'>
+                            {isCurrentSource && (
+                              <span className='w-1.5 h-1.5 rounded-full bg-[#E50914] flex-shrink-0' />
+                            )}
+                            <span className='font-semibold text-sm text-gray-900 dark:text-white truncate'>
+                              {source.source_name}
+                            </span>
+                          </div>
+
+                          {videoInfo && videoInfo.quality !== '未知' && (
+                            videoInfo.hasError ? (
+                              <span className='bg-rose-500/10 border border-rose-500/20 text-rose-400 px-1.5 py-0.5 rounded text-[11px] font-medium flex-shrink-0'>
+                                检测失败
+                              </span>
+                            ) : (
+                              (() => {
+                                const isUltraHigh = ['4K', '2K'].includes(
+                                  videoInfo.quality
+                                );
+                                const isHigh = ['1080p', '720p'].includes(
+                                  videoInfo.quality
+                                );
+                                const badgeClasses = isUltraHigh
+                                  ? 'bg-purple-500/15 border-purple-400/30 text-purple-300'
+                                  : isHigh
+                                    ? 'bg-emerald-500/15 border-emerald-400/30 text-emerald-300'
+                                    : 'bg-amber-500/15 border-amber-400/30 text-amber-300';
+                                return (
+                                  <span
+                                    className={`border ${badgeClasses} px-1.5 py-0.5 rounded text-[11px] font-bold flex-shrink-0`}
+                                  >
+                                    {videoInfo.quality}
+                                  </span>
+                                );
+                              })()
+                            )
                           )}
                         </div>
 
-                        {/* 信息区域 */}
-                        <div className='flex-1 min-w-0 flex flex-col justify-between h-20'>
-                          {/* 标题和分辨率 - 顶部 */}
-                          <div className='flex items-start justify-between gap-3 h-6'>
-                            <div className='flex-1 min-w-0 relative group/title'>
-                              <h3 className='font-medium text-base truncate text-gray-900 dark:text-gray-100 leading-none'>
-                                {source.title}
-                              </h3>
-                              {/* 标题级别的 tooltip - 第一个元素不显示 */}
-                              {index !== 0 && (
-                                <div className='absolute bottom-full left-1/2 transform -translate-x-1/2 mb-2 px-3 py-1 bg-gray-800 text-white text-xs rounded-md shadow-lg opacity-0 invisible group-hover/title:opacity-100 group-hover/title:visible transition-all duration-200 ease-out delay-100 whitespace-nowrap z-[500] pointer-events-none'>
-                                  {source.title}
-                                  <div className='absolute top-full left-1/2 transform -translate-x-1/2 w-0 h-0 border-l-4 border-r-4 border-t-4 border-transparent border-t-gray-800'></div>
-                                </div>
-                              )}
-                            </div>
-                            {(() => {
-                              const sourceKey = `${source.source}-${source.id}`;
-                              const videoInfo = videoInfoMap.get(sourceKey);
+                        {/* 底行：匹配片名与集数 | 网速与延迟 */}
+                        <div className='flex items-center justify-between gap-2 mt-1.5'>
+                          <span className='text-xs text-gray-500 dark:text-white/45 truncate'>
+                            {source.title}
+                            {source.episodes.length > 1
+                              ? ` · ${source.episodes.length} 集`
+                              : ''}
+                          </span>
 
-                              if (videoInfo && videoInfo.quality !== '未知') {
-                                if (videoInfo.hasError) {
-                                  return (
-                                    <div className='bg-rose-500/10 border border-rose-500/20 text-rose-400 px-2 py-0.5 rounded text-[11px] font-medium flex-shrink-0 text-center'>
-                                      检测失败
-                                    </div>
-                                  );
-                                } else {
-                                  // 语义高对比度画质配色：4K/2K 紫色，1080p/720p 翠绿，其他琥珀金
-                                  const isUltraHigh = ['4K', '2K'].includes(
-                                    videoInfo.quality
-                                  );
-                                  const isHigh = ['1080p', '720p'].includes(
-                                    videoInfo.quality
-                                  );
-                                  const badgeClasses = isUltraHigh
-                                    ? 'bg-purple-500/15 border-purple-400/30 text-purple-300'
-                                    : isHigh
-                                      ? 'bg-emerald-500/15 border-emerald-400/30 text-emerald-300'
-                                      : 'bg-amber-500/15 border-amber-400/30 text-amber-300';
-
-                                  return (
-                                    <div
-                                      className={`border ${badgeClasses} px-2 py-0.5 rounded text-[11px] font-bold flex-shrink-0 text-center`}
-                                    >
-                                      {videoInfo.quality}
-                                    </div>
-                                  );
-                                }
-                              }
-
-                              return null;
-                            })()}
-                          </div>
-
-                          {/* 源名称和集数信息 - 垂直居中 */}
-                          <div className='flex items-center justify-between'>
-                            <span className='text-[11px] px-2 py-0.5 rounded bg-black/5 dark:bg-white/10 text-gray-700 dark:text-white/80 font-medium'>
-                              {source.source_name}
-                            </span>
-                            {source.episodes.length > 1 && (
-                              <span className='text-xs text-gray-500 dark:text-gray-400 font-medium'>
-                                {source.episodes.length} 集
+                          {videoInfo && !videoInfo.hasError ? (
+                            <div className='flex items-center gap-2 flex-shrink-0'>
+                              <span className='text-emerald-600 dark:text-emerald-400 font-medium text-xs'>
+                                {videoInfo.loadSpeed}
                               </span>
-                            )}
-                          </div>
-
-                          {/* 网络信息 - 底部 */}
-                          <div className='flex items-end h-6'>
-                            {(() => {
-                              const sourceKey = `${source.source}-${source.id}`;
-                              const videoInfo = videoInfoMap.get(sourceKey);
-                              if (videoInfo) {
-                                if (!videoInfo.hasError) {
-                                  return (
-                                    <div className='flex items-center gap-3 text-xs'>
-                                      <div className='text-emerald-600 dark:text-emerald-400 font-semibold text-xs'>
-                                        {videoInfo.loadSpeed}
-                                      </div>
-                                      <div className='text-gray-500 dark:text-white/55 font-medium text-xs'>
-                                        {videoInfo.pingTime}ms
-                                      </div>
-                                    </div>
-                                  );
-                                } else {
-                                  return (
-                                    <div className='text-gray-400 dark:text-white/35 font-medium text-xs'>
-                                      无测速数据
-                                    </div>
-                                  ); // 占位div
-                                }
-                              }
-                            })()}
-                          </div>
+                              <span className='text-xs text-gray-400 dark:text-white/45'>
+                                {videoInfo.pingTime}ms
+                              </span>
+                            </div>
+                          ) : videoInfo?.hasError ? (
+                            <span className='text-gray-400 dark:text-white/35 text-xs flex-shrink-0'>
+                              测速不可用
+                            </span>
+                          ) : null}
                         </div>
                       </div>
                     );
                   })}
-                <div className='flex-shrink-0 mt-auto pt-2 border-t border-gray-400 dark:border-gray-700'>
+
+                {sourceSearchLoading && (
+                  <div className='flex items-center justify-center py-2.5 gap-2'>
+                    <div className='animate-spin rounded-full h-3.5 w-3.5 border-2 border-white/15 border-t-[#E50914]' />
+                    <span className='text-[11px] text-gray-400 dark:text-white/40'>
+                      继续搜索其他线路...
+                    </span>
+                  </div>
+                )}
+
+                <div className='pt-2 mt-1 border-t border-black/[0.06] dark:border-white/[0.07]'>
                   <button
                     onClick={() => {
                       if (videoTitle) {
@@ -668,7 +640,7 @@ const EpisodeSelector: React.FC<EpisodeSelectorProps> = ({
                         );
                       }
                     }}
-                    className='w-full text-center text-xs text-gray-500 dark:text-white/50 hover:text-[#E50914] dark:hover:text-white transition-colors py-2'
+                    className='w-full text-center text-xs text-gray-500 dark:text-white/45 hover:text-[#E50914] dark:hover:text-white transition-colors py-2'
                   >
                     影片匹配有误？点击去搜索
                   </button>

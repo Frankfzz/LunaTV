@@ -643,18 +643,18 @@ function SearchPageClient() {
       <div className='px-4 sm:px-10 py-4 sm:py-8 overflow-visible mb-10'>
         {/* 搜索框 */}
         <div className='mb-8'>
-          <form onSubmit={handleSearch} className='max-w-2xl mx-auto'>
+          <form onSubmit={handleSearch} className='max-w-3xl mx-auto'>
             <div className='relative'>
-              <Search className='absolute left-3 top-1/2 h-5 w-5 -translate-y-1/2 text-gray-400 dark:text-gray-500' />
+              <Search className='absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-gray-400 dark:text-white/40' />
               <input
                 id='searchInput'
                 type='text'
                 value={searchQuery}
                 onChange={handleInputChange}
                 onFocus={handleInputFocus}
-                placeholder='搜索电影、电视剧...'
+                placeholder='搜索电影、剧集、动漫、演职员...'
                 autoComplete="off"
-                className='w-full h-12 rounded-lg bg-gray-50/80 py-3 pl-10 pr-12 text-sm text-gray-700 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-green-400 focus:bg-white border border-gray-200/50 shadow-sm dark:bg-gray-800 dark:text-gray-300 dark:placeholder-gray-500 dark:focus:bg-gray-700 dark:border-gray-700'
+                className='w-full h-14 rounded-2xl bg-white dark:bg-[#1c1c1f] pl-12 pr-12 text-base text-gray-900 dark:text-white placeholder:text-gray-400 dark:placeholder:text-white/35 border border-black/[0.08] dark:border-white/[0.09] focus:outline-none focus:border-[#E50914]/70 focus:ring-4 focus:ring-[#E50914]/15 shadow-[0_12px_40px_rgba(0,0,0,0.3)] transition-all'
               />
 
               {/* 清除按钮 */}
@@ -666,7 +666,7 @@ function SearchPageClient() {
                     setShowSuggestions(false);
                     document.getElementById('searchInput')?.focus();
                   }}
-                  className='absolute right-3 top-1/2 h-5 w-5 -translate-y-1/2 text-gray-400 hover:text-gray-600 transition-colors dark:text-gray-500 dark:hover:text-gray-300'
+                  className='absolute right-4 top-1/2 h-5 w-5 -translate-y-1/2 text-gray-400 hover:text-gray-700 transition-colors dark:text-white/45 dark:hover:text-white'
                   aria-label='清除搜索内容'
                 >
                   <X className='h-5 w-5' />
@@ -712,7 +712,7 @@ function SearchPageClient() {
                   )}
                   {isLoading && useFluidSearch && (
                     <span className='ml-2 inline-block align-middle'>
-                      <span className='inline-block h-3 w-3 border-2 border-gray-300 border-t-green-500 rounded-full animate-spin'></span>
+                      <span className='inline-block h-3.5 w-3.5 border-2 border-white/15 border-t-[#E50914] rounded-full animate-spin'></span>
                     </span>
                   )}
                 </h2>
@@ -862,7 +862,7 @@ function SearchPageClient() {
                           `/search?q=${encodeURIComponent(item.trim())}`
                         );
                       }}
-                      className='px-4 py-2 bg-gray-500/10 hover:bg-gray-300 rounded-full text-sm text-gray-700 transition-colors duration-200 dark:bg-gray-700/50 dark:hover:bg-gray-600 dark:text-gray-300'
+                      className='px-4 py-2 bg-black/5 hover:bg-black/10 rounded-full text-sm text-gray-700 transition-colors duration-200 dark:bg-[#1c1c1f] dark:hover:bg-[#26262a] border border-black/5 dark:border-white/[0.07] dark:text-white/80'
                     >
                       {item}
                     </button>

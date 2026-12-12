@@ -148,15 +148,15 @@ export default function SearchSuggestions({
   return (
     <div
       ref={containerRef}
-      className='absolute top-full left-0 right-0 z-[600] mt-1 bg-white dark:bg-gray-800 rounded-lg shadow-lg border border-gray-200 dark:border-gray-700 max-h-80 overflow-y-auto'
+      className='absolute top-full left-0 right-0 z-[600] mt-2 bg-white/95 dark:bg-[#1c1c1f]/95 backdrop-blur-xl rounded-xl shadow-2xl border border-black/[0.08] dark:border-white/10 max-h-80 overflow-y-auto'
     >
       {suggestions.map((suggestion) => (
         <button
           key={`related-${suggestion.text}`}
           onClick={() => onSelect(suggestion.text)}
-          className="w-full px-4 py-3 text-left hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors duration-150 flex items-center gap-3"
+          className='w-full px-4 py-3 text-left hover:bg-black/5 dark:hover:bg-white/[0.07] transition-colors duration-150 flex items-center gap-3'
         >
-          <span className='flex-1 text-sm text-gray-700 dark:text-gray-300 truncate'>
+          <span className='flex-1 text-sm text-gray-800 dark:text-white/85 truncate'>
             {suggestion.text}
           </span>
         </button>
