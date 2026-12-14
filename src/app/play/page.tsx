@@ -3,11 +3,27 @@
 'use client';
 
 import Artplayer from 'artplayer';
+import he from 'he';
 import Hls from 'hls.js';
-import { AlertCircle, ExternalLink, Heart, Lamp, LampFloor, RotateCcw, Search } from 'lucide-react';
+import {
+  AlertCircle,
+  ExternalLink,
+  Heart,
+  Info,
+  Keyboard,
+  Lamp,
+  LampFloor,
+  Play,
+  RotateCcw,
+  Search,
+  SkipForward,
+  Sparkles,
+  X,
+} from 'lucide-react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Suspense, useEffect, useRef, useState } from 'react';
 
+import { openQuickView } from '@/lib/cinema-events';
 import {
   deleteFavorite,
   deletePlayRecord,
@@ -57,6 +73,28 @@ function PlayPageClient() {
   const [favorited, setFavorited] = useState(false);
   // 影院熄灯模式
   const [theaterLightsOff, setTheaterLightsOff] = useState(false);
+  // 快捷键一览浮层
+  const [showShortcutsModal, setShowShortcutsModal] = useState(false);
+  // 画内轻提示（如自动切源提示）
+  const [stageToast, setStageToast] = useState<string | null>(null);
+  const stageToastTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  // 网飞式片尾「下一集」提示与倒计时状态
+  const [nearEndPrompt, setNearEndPrompt] = useState(false);
+  const [nextEpCountdown, setNextEpCountdown] = useState<number | null>(null);
+  const [nextEpDismissed, setNextEpDismissed] = useState(false);
+  const nextEpDismissedRef = useRef(false);
+  useEffect(() => {
+    nextEpDismissedRef.current = nextEpDismissed;
+  }, [nextEpDismissed]);
+
+  const showToast = (msg: string) => {
+    setStageToast(msg);
+    if (stageToastTimerRef.current) clearTimeout(stageToastTimerRef.current);
+    stageToastTimerRef.current = setTimeout(() => {
+      setStageToast(null);
+    }, 3800);
+  };
 
   // 跳过片头片尾配置
   const [skipConfig, setSkipConfig] = useState<{
@@ -159,10 +197,28 @@ function PlayPageClient() {
 
   // 换源相关状态
   const [availableSources, setAvailableSources] = useState<SearchResult[]>([]);
+  const availableSourcesRef = useRef<SearchResult[]>([]);
+  useEffect(() => {
+    availableSourcesRef.current = availableSources;
+  }, [availableSources]);
   const [sourceSearchLoading, setSourceSearchLoading] = useState(false);
   const [sourceSearchError, setSourceSearchError] = useState<string | null>(
     null
   );
+
+  // 智能断流自动切源（Auto-Failover）状态 refs
+  const failedSourcesRef = useRef<Set<string>>(new Set());
+  const autoFailoverCountRef = useRef<number>(0);
+  const playbackReadyRef = useRef<boolean>(false);
+  const failoverTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const handleSourceChangeRef = useRef<
+    (
+      source: string,
+      id: string,
+      title: string,
+      isAutoFailover?: boolean
+    ) => Promise<void>
+  >(async () => undefined);
 
   // 保存测速结果状态（由换源面板异步测速）
   const [precomputedVideoInfo] = useState<
@@ -582,7 +638,10 @@ function PlayPageClient() {
         if (cancelled || !event.data) return;
         try {
           const payload = JSON.parse(event.data);
-          if (payload.type === 'source_result' && Array.isArray(payload.results)) {
+          if (
+            payload.type === 'source_result' &&
+            Array.isArray(payload.results)
+          ) {
             const incoming = payload.results as SearchResult[];
             const strict = incoming.filter(isStrictMatch);
             incoming.forEach((item) => {
@@ -659,7 +718,9 @@ function PlayPageClient() {
       if (currentSource && currentId && !needPreferRef.current) {
         try {
           const detailResponse = await fetch(
-            `/api/detail?source=${encodeURIComponent(currentSource)}&id=${encodeURIComponent(currentId)}`
+            `/api/detail?source=${encodeURIComponent(
+              currentSource
+            )}&id=${encodeURIComponent(currentId)}`
           );
           if (detailResponse.ok) {
             const detailData = (await detailResponse.json()) as SearchResult;
@@ -736,9 +797,19 @@ function PlayPageClient() {
   const handleSourceChange = async (
     newSource: string,
     newId: string,
-    newTitle: string
+    newTitle: string,
+    isAutoFailover = false
   ) => {
     try {
+      if (!isAutoFailover) {
+        // 用户手动切源时重置自动容错计数并允许重试该源
+        autoFailoverCountRef.current = 0;
+        failedSourcesRef.current.delete(`${newSource}-${newId}`);
+      }
+      setNearEndPrompt(false);
+      setNextEpCountdown(null);
+      setNextEpDismissed(false);
+
       // 显示换源加载状态
       setVideoLoadingStage('sourceChanging');
       setIsVideoLoading(true);
@@ -773,7 +844,7 @@ function PlayPageClient() {
         }
       }
 
-      const newDetail = availableSources.find(
+      const newDetail = availableSourcesRef.current.find(
         (source) => source.source === newSource && source.id === newId
       );
       if (!newDetail) {
@@ -782,7 +853,7 @@ function PlayPageClient() {
       }
 
       // 尝试跳转到当前正在播放的集数
-      let targetIndex = currentEpisodeIndex;
+      let targetIndex = currentEpisodeIndexRef.current;
 
       // 如果当前集数超出新源的范围，则跳转到第一集
       if (!newDetail.episodes || targetIndex >= newDetail.episodes.length) {
@@ -790,7 +861,7 @@ function PlayPageClient() {
       }
 
       // 如果仍然是同一集数且播放进度有效，则在播放器就绪后恢复到原始进度
-      if (targetIndex !== currentEpisodeIndex) {
+      if (targetIndex !== currentEpisodeIndexRef.current) {
         resumeTimeRef.current = 0;
       } else if (
         (!resumeTimeRef.current || resumeTimeRef.current === 0) &&
@@ -821,6 +892,61 @@ function PlayPageClient() {
     }
   };
 
+  handleSourceChangeRef.current = handleSourceChange;
+
+  // 智能断流自动切源：当当前线路超时未起播或遇 HLS 致命错误时，无缝切换至下一可用线路
+  const tryAutoFailover = (reason: string) => {
+    if (playbackReadyRef.current) return;
+    if (autoFailoverCountRef.current >= 3) return;
+
+    const currKey = `${currentSourceRef.current}-${currentIdRef.current}`;
+    failedSourcesRef.current.add(currKey);
+
+    const epIdx = currentEpisodeIndexRef.current;
+    const candidates = availableSourcesRef.current.filter((s) => {
+      const k = `${s.source}-${s.id}`;
+      return (
+        k !== currKey &&
+        !failedSourcesRef.current.has(k) &&
+        s.episodes?.length > 0
+      );
+    });
+
+    if (candidates.length === 0) return;
+
+    // 优先选择包含当前集数的备用源
+    const nextSource =
+      candidates.find((s) => s.episodes.length > epIdx) || candidates[0];
+
+    autoFailoverCountRef.current += 1;
+    if (failoverTimerRef.current) {
+      clearTimeout(failoverTimerRef.current);
+      failoverTimerRef.current = null;
+    }
+    showToast(`${reason}，已自动切换至「${nextSource.source_name}」`);
+    handleSourceChangeRef.current(
+      nextSource.source,
+      nextSource.id,
+      nextSource.title,
+      true
+    );
+  };
+
+  // 片尾 5 秒倒计时自动播放下一集
+  useEffect(() => {
+    if (nextEpCountdown === null) return;
+    if (nextEpCountdown <= 0) {
+      setNextEpCountdown(null);
+      setNearEndPrompt(false);
+      handleNextEpisode();
+      return;
+    }
+    const timer = setTimeout(() => {
+      setNextEpCountdown((prev) => (prev !== null ? prev - 1 : null));
+    }, 1000);
+    return () => clearTimeout(timer);
+  }, [nextEpCountdown]);
+
   useEffect(() => {
     document.addEventListener('keydown', handleKeyboardShortcuts);
     return () => {
@@ -838,6 +964,10 @@ function PlayPageClient() {
       if (artPlayerRef.current && artPlayerRef.current.paused) {
         saveCurrentPlayProgress();
       }
+      autoFailoverCountRef.current = 0;
+      setNearEndPrompt(false);
+      setNextEpCountdown(null);
+      setNextEpDismissed(false);
       setCurrentEpisodeIndex(episodeNumber);
     }
   };
@@ -849,6 +979,10 @@ function PlayPageClient() {
       if (artPlayerRef.current && !artPlayerRef.current.paused) {
         saveCurrentPlayProgress();
       }
+      autoFailoverCountRef.current = 0;
+      setNearEndPrompt(false);
+      setNextEpCountdown(null);
+      setNextEpDismissed(false);
       setCurrentEpisodeIndex(idx - 1);
     }
   };
@@ -860,6 +994,10 @@ function PlayPageClient() {
       if (artPlayerRef.current && !artPlayerRef.current.paused) {
         saveCurrentPlayProgress();
       }
+      autoFailoverCountRef.current = 0;
+      setNearEndPrompt(false);
+      setNextEpCountdown(null);
+      setNextEpDismissed(false);
       setCurrentEpisodeIndex(idx + 1);
     }
   };
@@ -869,12 +1007,57 @@ function PlayPageClient() {
   // ---------------------------------------------------------------------------
   // 处理全局快捷键
   const handleKeyboardShortcuts = (e: KeyboardEvent) => {
-    // 忽略输入框中的按键事件
+    // 忽略带 Cmd/Ctrl 的系统快捷键及输入框中的按键事件
+    if (e.metaKey || e.ctrlKey) return;
+    const target = e.target as HTMLElement | null;
     if (
-      (e.target as HTMLElement).tagName === 'INPUT' ||
-      (e.target as HTMLElement).tagName === 'TEXTAREA'
-    )
+      target &&
+      (target.tagName === 'INPUT' ||
+        target.tagName === 'TEXTAREA' ||
+        target.isContentEditable)
+    ) {
       return;
+    }
+
+    // ? 键 = 打开/关闭快捷键指南
+    if (e.key === '?' || (e.shiftKey && e.key === '/')) {
+      setShowShortcutsModal((prev) => !prev);
+      e.preventDefault();
+      return;
+    }
+
+    // Escape = 关闭快捷键指南或退出熄灯模式
+    if (e.key === 'Escape') {
+      setShowShortcutsModal(false);
+      setTheaterLightsOff(false);
+      return;
+    }
+
+    // L 键 = 切换影院熄灯模式
+    if (e.key === 'l' || e.key === 'L') {
+      setTheaterLightsOff((prev) => {
+        const next = !prev;
+        if (next) setIsEpisodeSelectorCollapsed(true);
+        showToast(
+          next ? '已开启影院熄灯模式（按 L 退出）' : '已退出影院熄灯模式'
+        );
+        return next;
+      });
+      e.preventDefault();
+      return;
+    }
+
+    // M 键 = 切换静音
+    if (e.key === 'm' || e.key === 'M') {
+      if (artPlayerRef.current) {
+        artPlayerRef.current.muted = !artPlayerRef.current.muted;
+        artPlayerRef.current.notice.show = artPlayerRef.current.muted
+          ? '已静音'
+          : '已取消静音';
+        e.preventDefault();
+      }
+      return;
+    }
 
     // Alt + 左箭头 = 上一集
     if (e.altKey && e.key === 'ArrowLeft') {
@@ -1139,6 +1322,18 @@ function PlayPageClient() {
     }
     console.log(videoUrl);
 
+    // 每次加载新流重置起播就绪标志并启动 8 秒智能断流切源看门狗
+    playbackReadyRef.current = false;
+    if (failoverTimerRef.current) {
+      clearTimeout(failoverTimerRef.current);
+      failoverTimerRef.current = null;
+    }
+    failoverTimerRef.current = setTimeout(() => {
+      if (!playbackReadyRef.current) {
+        tryAutoFailover('当前线路起播超时');
+      }
+    }, 8500);
+
     // 检测是否为WebKit浏览器
     const isWebkit =
       typeof window !== 'undefined' &&
@@ -1147,8 +1342,9 @@ function PlayPageClient() {
     // 非WebKit浏览器且播放器已存在，使用switch方法切换
     if (!isWebkit && artPlayerRef.current) {
       artPlayerRef.current.switch = videoUrl;
-      artPlayerRef.current.title = `${videoTitle} - 第${currentEpisodeIndex + 1
-        }集`;
+      artPlayerRef.current.title = `${videoTitle} - 第${
+        currentEpisodeIndex + 1
+      }集`;
       artPlayerRef.current.poster = videoCover;
       if (artPlayerRef.current?.video) {
         ensureVideoSource(
@@ -1238,11 +1434,18 @@ function PlayPageClient() {
 
             ensureVideoSource(video, url);
 
+            let fatalNetworkRetries = 0;
             hls.on(Hls.Events.ERROR, function (event: any, data: any) {
               console.error('HLS Error:', event, data);
               if (data.fatal) {
                 switch (data.type) {
                   case Hls.ErrorTypes.NETWORK_ERROR:
+                    fatalNetworkRetries += 1;
+                    if (!playbackReadyRef.current && fatalNetworkRetries >= 2) {
+                      hls.destroy();
+                      tryAutoFailover('当前线路连接失败');
+                      return;
+                    }
                     console.log('网络错误，尝试恢复...');
                     hls.startLoad();
                     break;
@@ -1254,6 +1457,9 @@ function PlayPageClient() {
                     console.log('无法恢复的错误');
                     hls.destroy();
                     setIsVideoLoading(false);
+                    if (!playbackReadyRef.current) {
+                      tryAutoFailover('当前线路解析失败');
+                    }
                     break;
                 }
               }
@@ -1408,6 +1614,12 @@ function PlayPageClient() {
 
       // 监听视频可播放事件，这时恢复播放进度更可靠
       artPlayerRef.current.on('video:canplay', () => {
+        playbackReadyRef.current = true;
+        if (failoverTimerRef.current) {
+          clearTimeout(failoverTimerRef.current);
+          failoverTimerRef.current = null;
+        }
+
         // 若存在需要恢复的播放进度，则跳转
         if (resumeTimeRef.current && resumeTimeRef.current > 0) {
           try {
@@ -1473,7 +1685,7 @@ function PlayPageClient() {
           skipConfigRef.current.outro_time < 0 &&
           duration > 0 &&
           currentTime >
-          artPlayerRef.current.duration + skipConfigRef.current.outro_time
+            artPlayerRef.current.duration + skipConfigRef.current.outro_time
         ) {
           if (
             currentEpisodeIndexRef.current <
@@ -1496,16 +1708,15 @@ function PlayPageClient() {
         }
       });
 
-      // 监听视频播放结束事件：释放 Wake Lock 并自动播放下一集
+      // 监听视频播放结束事件：释放 Wake Lock 并开启网飞式 5 秒下一集倒计时
       artPlayerRef.current.on('video:ended', () => {
         releaseWakeLock();
 
         const d = detailRef.current;
         const idx = currentEpisodeIndexRef.current;
         if (d && d.episodes && idx < d.episodes.length - 1) {
-          setTimeout(() => {
-            setCurrentEpisodeIndex(idx + 1);
-          }, 1000);
+          setNearEndPrompt(false);
+          setNextEpCountdown(5);
         }
       });
 
@@ -1518,6 +1729,27 @@ function PlayPageClient() {
         if (now - lastSaveTimeRef.current > interval) {
           saveCurrentPlayProgress();
           lastSaveTimeRef.current = now;
+        }
+
+        // 剧集尾声 12 秒内浮现「即将播放下一集」轻提示胶囊
+        const player = artPlayerRef.current;
+        const d = detailRef.current;
+        const idx = currentEpisodeIndexRef.current;
+        if (
+          player &&
+          d &&
+          d.episodes &&
+          idx < d.episodes.length - 1 &&
+          !nextEpDismissedRef.current
+        ) {
+          const dur = player.duration || 0;
+          const cur = player.currentTime || 0;
+          const rem = dur - cur;
+          if (dur > 90 && rem <= 12 && rem > 0.5) {
+            setNearEndPrompt(true);
+          } else if (rem > 14) {
+            setNearEndPrompt(false);
+          }
         }
       });
 
@@ -1540,6 +1772,12 @@ function PlayPageClient() {
       if (saveIntervalRef.current) {
         clearInterval(saveIntervalRef.current);
       }
+      if (failoverTimerRef.current) {
+        clearTimeout(failoverTimerRef.current);
+      }
+      if (stageToastTimerRef.current) {
+        clearTimeout(stageToastTimerRef.current);
+      }
 
       // 释放 Wake Lock
       releaseWakeLock();
@@ -1555,7 +1793,10 @@ function PlayPageClient() {
         <div className='flex items-center justify-center min-h-[calc(100vh-5rem)] px-4'>
           <div className='w-full max-w-md rounded-2xl bg-white dark:bg-[#18181b] border border-black/[0.06] dark:border-white/[0.08] p-8 text-center shadow-2xl'>
             <div className='w-14 h-14 mx-auto mb-5 rounded-full bg-[#E50914]/10 border border-[#E50914]/20 flex items-center justify-center'>
-              <AlertCircle className='w-7 h-7 text-[#E50914]' strokeWidth={1.75} />
+              <AlertCircle
+                className='w-7 h-7 text-[#E50914]'
+                strokeWidth={1.75}
+              />
             </div>
             <h2 className='text-xl font-bold tracking-tight text-gray-900 dark:text-white mb-2'>
               无法加载当前影片
@@ -1604,7 +1845,7 @@ function PlayPageClient() {
         <div className='flex items-center justify-between gap-4'>
           <div className='min-w-0 flex items-baseline gap-2.5'>
             <h1 className='text-lg sm:text-2xl font-bold tracking-tight text-gray-900 dark:text-white truncate'>
-              {videoTitle || '正在载入影片'}
+              {videoTitle ? he.decode(videoTitle) : '正在载入影片'}
             </h1>
             {totalEpisodes > 1 && (
               <span className='text-xs sm:text-sm font-medium text-gray-500 dark:text-white/50 flex-shrink-0'>
@@ -1614,9 +1855,20 @@ function PlayPageClient() {
             )}
           </div>
 
-          {/* 桌面端控制组：影院熄灯 + 选集折叠 */}
+          {/* 桌面端控制组：快捷键指南 + 影院熄灯 + 选集折叠 */}
           <div className='hidden lg:flex items-center gap-2.5 flex-shrink-0'>
             <button
+              type='button'
+              onClick={() => setShowShortcutsModal(true)}
+              className='flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium bg-white/90 hover:bg-white dark:bg-[#1c1c1f] dark:hover:bg-[#26262a] text-gray-600 dark:text-white/65 hover:text-gray-900 dark:hover:text-white border border-black/[0.08] dark:border-white/[0.08] transition-all'
+              title='键盘快捷键 (?)'
+            >
+              <Keyboard className='w-3.5 h-3.5' strokeWidth={1.75} />
+              <span>快捷键</span>
+            </button>
+
+            <button
+              type='button'
               onClick={() => {
                 const next = !theaterLightsOff;
                 setTheaterLightsOff(next);
@@ -1679,20 +1931,99 @@ function PlayPageClient() {
             isEpisodeSelectorCollapsed ? '' : 'lg:grid-cols-12'
           }`}
         >
-          {/* 16:9 播放器主舞台 */}
+          {/* 16:9 播放器主舞台（含影院环境背光 Ambilight + 自动切源提示 + 片尾下一集浮窗） */}
           <div
-            className={
+            className={`relative ${
               isEpisodeSelectorCollapsed
                 ? 'max-w-[1380px] mx-auto w-full'
                 : 'lg:col-span-8 xl:col-span-9'
-            }
+            }`}
           >
+            {/* 柔和影院氛围背光（仅暗色模式生效，极低性能开销） */}
+            {videoCover && (
+              <div
+                aria-hidden='true'
+                className={`hidden dark:block pointer-events-none absolute -inset-4 rounded-3xl overflow-hidden transition-opacity duration-700 ${
+                  theaterLightsOff ? 'opacity-20 z-40' : 'opacity-30 z-0'
+                }`}
+              >
+                <img
+                  src={processImageUrl(videoCover)}
+                  alt=''
+                  referrerPolicy='no-referrer'
+                  className='w-full h-full object-cover blur-3xl scale-110 saturate-150'
+                />
+              </div>
+            )}
+
             <div
               className={`relative w-full aspect-video rounded-xl overflow-hidden bg-black ring-1 ring-black/10 dark:ring-white/[0.08] shadow-[0_28px_90px_rgba(0,0,0,0.9)] transition-all duration-300 ${
-                theaterLightsOff ? 'z-50 ring-white/15' : ''
+                theaterLightsOff ? 'z-50 ring-white/15' : 'z-10'
               }`}
             >
               <div ref={artRef} className='w-full h-full bg-black' />
+
+              {/* 左上角极简画内轻提示（如智能自动切源 / 熄灯提示） */}
+              {stageToast && (
+                <div className='pointer-events-none absolute top-4 left-4 z-[520] flex items-center gap-2 px-3.5 py-2 rounded-full bg-black/75 backdrop-blur-xl border border-white/15 text-xs font-medium text-white/95 shadow-2xl animate-cinema-fade'>
+                  <Sparkles className='w-3.5 h-3.5 text-[#E50914] flex-shrink-0' />
+                  <span>{stageToast}</span>
+                </div>
+              )}
+
+              {/* 右下角网飞式「即将播放下一集」倒计时浮窗 */}
+              {(nextEpCountdown !== null || nearEndPrompt) &&
+                totalEpisodes > 1 &&
+                currentEpisodeIndex < totalEpisodes - 1 && (
+                  <div className='absolute bottom-14 right-4 sm:right-6 z-[530] w-[260px] sm:w-[300px] rounded-xl bg-[#161619]/92 backdrop-blur-2xl border border-white/[0.12] p-3.5 shadow-[0_20px_60px_rgba(0,0,0,0.9)] animate-cinema-fade'>
+                    <div className='flex items-start justify-between gap-2 mb-2.5'>
+                      <div className='min-w-0'>
+                        <p className='text-[11px] font-semibold tracking-wider uppercase text-white/45'>
+                          {nextEpCountdown !== null
+                            ? `${nextEpCountdown} 秒后自动续播`
+                            : '即将播放下一集'}
+                        </p>
+                        <p className='text-sm font-bold text-white truncate mt-0.5'>
+                          {detail?.episodes_titles?.[currentEpisodeIndex + 1] ||
+                            `第 ${currentEpisodeIndex + 2} 集`}
+                        </p>
+                      </div>
+                      <button
+                        type='button'
+                        aria-label='取消自动下一集'
+                        onClick={() => {
+                          setNextEpCountdown(null);
+                          setNearEndPrompt(false);
+                          setNextEpDismissed(true);
+                        }}
+                        className='w-6 h-6 rounded-full flex items-center justify-center text-white/45 hover:text-white hover:bg-white/10 transition-colors flex-shrink-0'
+                      >
+                        <X className='w-3.5 h-3.5' />
+                      </button>
+                    </div>
+                    <div className='flex items-center gap-2'>
+                      <button
+                        type='button'
+                        onClick={() => handleNextEpisode()}
+                        className='flex-1 inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-md bg-white hover:bg-white/90 text-black text-xs font-bold transition-all active:scale-95'
+                      >
+                        <Play className='w-3.5 h-3.5 fill-black' />
+                        <span>立即播放</span>
+                      </button>
+                      <button
+                        type='button'
+                        onClick={() => {
+                          setNextEpCountdown(null);
+                          setNearEndPrompt(false);
+                          setNextEpDismissed(true);
+                        }}
+                        className='px-3 py-2 rounded-md bg-white/[0.08] hover:bg-white/[0.15] text-white/80 text-xs font-medium transition-colors'
+                      >
+                        留在当前
+                      </button>
+                    </div>
+                  </div>
+                )}
 
               {/* 极简画内缓冲蒙层（无 Emoji、零阻塞） */}
               {(loading || isVideoLoading) && (
@@ -1703,8 +2034,8 @@ function PlayPageClient() {
                       {loading
                         ? '正在接入最佳片源'
                         : videoLoadingStage === 'sourceChanging'
-                          ? '正在切换线路'
-                          : '正在缓冲画面'}
+                        ? '正在切换线路'
+                        : '正在缓冲画面'}
                     </p>
                   </div>
                 </div>
@@ -1751,7 +2082,7 @@ function PlayPageClient() {
             <div className='flex flex-wrap items-center justify-between gap-3'>
               <div className='flex items-center gap-3 min-w-0'>
                 <h2 className='text-xl sm:text-2xl font-bold tracking-tight text-gray-900 dark:text-white truncate'>
-                  {videoTitle || '影片详情'}
+                  {videoTitle ? he.decode(videoTitle) : '影片详情'}
                 </h2>
                 <button
                   onClick={(e) => {
@@ -1766,15 +2097,33 @@ function PlayPageClient() {
               </div>
 
               {videoDoubanId !== 0 && (
-                <a
-                  href={`https://movie.douban.com/subject/${videoDoubanId.toString()}`}
-                  target='_blank'
-                  rel='noopener noreferrer'
-                  className='inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-black/5 hover:bg-black/10 dark:bg-white/[0.06] dark:hover:bg-white/[0.12] border border-black/[0.06] dark:border-white/[0.08] text-xs font-medium text-gray-600 dark:text-white/75 transition-colors'
-                >
-                  <span>豆瓣详情</span>
-                  <ExternalLink className='w-3 h-3' strokeWidth={1.75} />
-                </a>
+                <div className='flex items-center gap-2'>
+                  <button
+                    type='button'
+                    onClick={() =>
+                      openQuickView({
+                        id: videoDoubanId.toString(),
+                        kind: totalEpisodes > 1 ? 'tv' : 'movie',
+                        title: videoTitle ? he.decode(videoTitle) : '',
+                        poster: videoCover,
+                        year: detail?.year || videoYear,
+                      })
+                    }
+                    className='inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-black/5 hover:bg-black/10 dark:bg-white/[0.06] dark:hover:bg-white/[0.12] border border-black/[0.06] dark:border-white/[0.08] text-xs font-medium text-gray-700 dark:text-white/80 transition-colors'
+                  >
+                    <Info className='w-3 h-3 text-[#E50914]' strokeWidth={2} />
+                    <span>影展资料与推荐</span>
+                  </button>
+                  <a
+                    href={`https://movie.douban.com/subject/${videoDoubanId.toString()}`}
+                    target='_blank'
+                    rel='noopener noreferrer'
+                    className='inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-black/5 hover:bg-black/10 dark:bg-white/[0.06] dark:hover:bg-white/[0.12] border border-black/[0.06] dark:border-white/[0.08] text-xs font-medium text-gray-600 dark:text-white/70 transition-colors'
+                  >
+                    <span>豆瓣原页</span>
+                    <ExternalLink className='w-3 h-3' strokeWidth={1.75} />
+                  </a>
+                </div>
               )}
             </div>
 
@@ -1806,12 +2155,72 @@ function PlayPageClient() {
                 className='text-sm leading-relaxed text-gray-600 dark:text-white/60 line-clamp-4 sm:line-clamp-none'
                 style={{ whiteSpace: 'pre-line' }}
               >
-                {detail.desc.replace(/<[^>]+>/g, '').trim()}
+                {he.decode(detail.desc.replace(/<[^>]+>/g, '').trim())}
               </p>
             )}
           </div>
         </div>
       </div>
+
+      {/* 极简影院快捷键指南浮层 (? 键呼出) */}
+      {showShortcutsModal && (
+        <div
+          className='fixed inset-0 z-[880] flex items-center justify-center p-4'
+          role='dialog'
+          aria-modal='true'
+          aria-label='放映厅键盘快捷键'
+        >
+          <div
+            className='fixed inset-0 bg-black/70 backdrop-blur-md'
+            onClick={() => setShowShortcutsModal(false)}
+          />
+          <div className='relative z-10 w-full max-w-md rounded-2xl bg-white dark:bg-[#161619] border border-black/[0.08] dark:border-white/[0.09] p-6 shadow-2xl animate-cinema-fade'>
+            <div className='flex items-center justify-between mb-5'>
+              <div className='flex items-center gap-2.5'>
+                <span className='w-1 h-5 rounded-full bg-[#E50914]' />
+                <h3 className='text-base font-bold text-gray-900 dark:text-white'>
+                  放映厅快捷键
+                </h3>
+              </div>
+              <button
+                type='button'
+                onClick={() => setShowShortcutsModal(false)}
+                className='w-8 h-8 rounded-full flex items-center justify-center text-gray-400 hover:text-gray-800 hover:bg-black/5 dark:text-white/50 dark:hover:text-white dark:hover:bg-white/10 transition-colors'
+              >
+                <X className='w-4 h-4' />
+              </button>
+            </div>
+            <div className='space-y-2.5 text-sm'>
+              {[
+                { key: 'Space', label: '播放 / 暂停' },
+                { key: '← / →', label: '快退 / 快进 10 秒' },
+                { key: '↑ / ↓', label: '调节音量' },
+                { key: 'M', label: '静音 / 取消静音' },
+                { key: 'F', label: '进入 / 退出全屏' },
+                { key: 'L', label: '影院熄灯模式' },
+                { key: 'Alt + ← / →', label: '切换上一集 / 下一集' },
+                { key: '⌘K / Ctrl+K', label: '全局极速搜片' },
+              ].map((item) => (
+                <div
+                  key={item.key}
+                  className='flex items-center justify-between py-2 border-b border-black/[0.05] dark:border-white/[0.06] last:border-0'
+                >
+                  <span className='text-gray-600 dark:text-white/75'>
+                    {item.label}
+                  </span>
+                  <kbd className='px-2 py-0.5 rounded-md bg-black/[0.05] dark:bg-white/[0.08] border border-black/[0.07] dark:border-white/10 text-xs font-mono font-semibold text-gray-800 dark:text-white/90'>
+                    {item.key}
+                  </kbd>
+                </div>
+              ))}
+            </div>
+            <p className='mt-4 text-[11px] text-gray-400 dark:text-white/35 flex items-center gap-1.5'>
+              <SkipForward className='w-3.5 h-3.5 text-[#E50914]' />
+              <span>播放遇阻时将自动尝试为您切换至下一个可用高清源</span>
+            </p>
+          </div>
+        </div>
+      )}
     </PageLayout>
   );
 }
