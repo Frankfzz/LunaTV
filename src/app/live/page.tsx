@@ -4,7 +4,7 @@
 
 import Artplayer from 'artplayer';
 import Hls from 'hls.js';
-import { Heart, Radio, Tv } from 'lucide-react';
+import { AlertCircle, Heart, Radio, RotateCcw, Tv } from 'lucide-react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Suspense, useEffect, useRef, useState } from 'react';
 
@@ -41,7 +41,7 @@ interface LiveChannel {
 interface LiveSource {
   key: string;
   name: string;
-  url: string;  // m3u 地址
+  url: string; // m3u 地址
   ua?: string;
   epg?: string; // 节目单
   from: 'config' | 'custom';
@@ -54,10 +54,7 @@ function LivePageClient() {
   // 状态变量（State）
   // -----------------------------------------------------------------------------
   const [loading, setLoading] = useState(true);
-  const [loadingStage, setLoadingStage] = useState<
-    'loading' | 'fetching' | 'ready'
-  >('loading');
-  const [loadingMessage, setLoadingMessage] = useState('正在加载直播源...');
+  const [loadingMessage, setLoadingMessage] = useState('正在接入直播源');
   const [error, setError] = useState<string | null>(null);
 
   const searchParams = useSearchParams();
@@ -73,7 +70,9 @@ function LivePageClient() {
 
   // 频道相关
   const [currentChannels, setCurrentChannels] = useState<LiveChannel[]>([]);
-  const [currentChannel, setCurrentChannel] = useState<LiveChannel | null>(null);
+  const [currentChannel, setCurrentChannel] = useState<LiveChannel | null>(
+    null
+  );
   useEffect(() => {
     currentChannelRef.current = currentChannel;
   }, [currentChannel]);
@@ -90,11 +89,15 @@ function LivePageClient() {
   const [isSwitchingSource, setIsSwitchingSource] = useState(false);
 
   // 分组相关
-  const [groupedChannels, setGroupedChannels] = useState<{ [key: string]: LiveChannel[] }>({});
+  const [groupedChannels, setGroupedChannels] = useState<{
+    [key: string]: LiveChannel[];
+  }>({});
   const [selectedGroup, setSelectedGroup] = useState<string>('');
 
   // Tab 切换
-  const [activeTab, setActiveTab] = useState<'channels' | 'sources'>('channels');
+  const [activeTab, setActiveTab] = useState<'channels' | 'sources'>(
+    'channels'
+  );
 
   // 频道列表收起状态
   const [isChannelListCollapsed, setIsChannelListCollapsed] = useState(false);
@@ -123,22 +126,40 @@ function LivePageClient() {
   const currentChannelRef = useRef<LiveChannel | null>(null);
 
   // EPG数据清洗函数 - 去除重叠的节目，保留时间较短的，只显示今日节目
-  const cleanEpgData = (programs: Array<{ start: string; end: string; title: string }>) => {
+  const cleanEpgData = (
+    programs: Array<{ start: string; end: string; title: string }>
+  ) => {
     if (!programs || programs.length === 0) return programs;
 
     // 获取今日日期（只考虑年月日，忽略时间）
     const today = new Date();
-    const todayStart = new Date(today.getFullYear(), today.getMonth(), today.getDate());
-    const todayEnd = new Date(today.getFullYear(), today.getMonth(), today.getDate() + 1);
+    const todayStart = new Date(
+      today.getFullYear(),
+      today.getMonth(),
+      today.getDate()
+    );
+    const todayEnd = new Date(
+      today.getFullYear(),
+      today.getMonth(),
+      today.getDate() + 1
+    );
 
     // 首先过滤出今日的节目（包括跨天节目）
-    const todayPrograms = programs.filter(program => {
+    const todayPrograms = programs.filter((program) => {
       const programStart = parseCustomTimeFormat(program.start);
       const programEnd = parseCustomTimeFormat(program.end);
 
       // 获取节目的日期范围
-      const programStartDate = new Date(programStart.getFullYear(), programStart.getMonth(), programStart.getDate());
-      const programEndDate = new Date(programEnd.getFullYear(), programEnd.getMonth(), programEnd.getDate());
+      const programStartDate = new Date(
+        programStart.getFullYear(),
+        programStart.getMonth(),
+        programStart.getDate()
+      );
+      const programEndDate = new Date(
+        programEnd.getFullYear(),
+        programEnd.getMonth(),
+        programEnd.getDate()
+      );
 
       // 如果节目的开始时间或结束时间在今天，或者节目跨越今天，都算作今天的节目
       return (
@@ -155,7 +176,11 @@ function LivePageClient() {
       return startA - startB;
     });
 
-    const cleanedPrograms: Array<{ start: string; end: string; title: string }> = [];
+    const cleanedPrograms: Array<{
+      start: string;
+      end: string;
+      title: string;
+    }> = [];
 
     for (let i = 0; i < sortedPrograms.length; i++) {
       const currentProgram = sortedPrograms[i];
@@ -197,8 +222,10 @@ function LivePageClient() {
             (currentStart <= existingStart && currentEnd >= existingEnd)
           ) {
             // 计算节目时长
-            const currentDuration = currentEnd.getTime() - currentStart.getTime();
-            const existingDuration = existingEnd.getTime() - existingStart.getTime();
+            const currentDuration =
+              currentEnd.getTime() - currentStart.getTime();
+            const existingDuration =
+              existingEnd.getTime() - existingStart.getTime();
 
             // 如果当前节目时间更短，则替换已存在的节目
             if (currentDuration < existingDuration) {
@@ -229,8 +256,7 @@ function LivePageClient() {
   // 获取直播源列表
   const fetchLiveSources = async () => {
     try {
-      setLoadingStage('fetching');
-      setLoadingMessage('正在获取直播源...');
+      setLoadingMessage('正在接入直播源');
 
       // 获取 AdminConfig 中的直播源信息
       const response = await fetch('/api/live/sources');
@@ -250,7 +276,9 @@ function LivePageClient() {
         // 默认选中第一个源
         const firstSource = sources[0];
         if (needLoadSource) {
-          const foundSource = sources.find((s: LiveSource) => s.key === needLoadSource);
+          const foundSource = sources.find(
+            (s: LiveSource) => s.key === needLoadSource
+          );
           if (foundSource) {
             setCurrentSource(foundSource);
             await fetchChannels(foundSource);
@@ -264,12 +292,8 @@ function LivePageClient() {
         }
       }
 
-      setLoadingStage('ready');
-      setLoadingMessage('✨ 准备就绪...');
-
-      setTimeout(() => {
-        setLoading(false);
-      }, 1000);
+      setLoadingMessage('准备就绪');
+      setLoading(false);
     } catch (err) {
       console.error('获取直播源失败:', err);
       // 不设置错误，而是显示空状态
@@ -313,8 +337,8 @@ function LivePageClient() {
         setFilteredChannels([]);
 
         // 更新直播源的频道数为 0
-        setLiveSources(prevSources =>
-          prevSources.map(s =>
+        setLiveSources((prevSources) =>
+          prevSources.map((s) =>
             s.key === source.key ? { ...s, channelNumber: 0 } : s
           )
         );
@@ -330,14 +354,14 @@ function LivePageClient() {
         name: channel.name,
         logo: channel.logo,
         group: channel.group || '其他',
-        url: channel.url
+        url: channel.url,
       }));
 
       setCurrentChannels(channels);
 
       // 更新直播源的频道数
-      setLiveSources(prevSources =>
-        prevSources.map(s =>
+      setLiveSources((prevSources) =>
+        prevSources.map((s) =>
           s.key === source.key ? { ...s, channelNumber: channels.length } : s
         )
       );
@@ -345,7 +369,9 @@ function LivePageClient() {
       // 默认选中第一个频道
       if (channels.length > 0) {
         if (needLoadChannel) {
-          const foundChannel = channels.find((c: LiveChannel) => c.id === needLoadChannel);
+          const foundChannel = channels.find(
+            (c: LiveChannel) => c.id === needLoadChannel
+          );
           if (foundChannel) {
             setCurrentChannel(foundChannel);
             setVideoUrl(foundChannel.url);
@@ -378,7 +404,9 @@ function LivePageClient() {
       // 默认选中当前加载的channel所在的分组，如果没有则选中第一个分组
       let targetGroup = '';
       if (needLoadChannel) {
-        const foundChannel = channels.find((c: LiveChannel) => c.id === needLoadChannel);
+        const foundChannel = channels.find(
+          (c: LiveChannel) => c.id === needLoadChannel
+        );
         if (foundChannel) {
           targetGroup = foundChannel.group || '其他';
         }
@@ -412,8 +440,8 @@ function LivePageClient() {
       setFilteredChannels([]);
 
       // 更新直播源的频道数为 0
-      setLiveSources(prevSources =>
-        prevSources.map(s =>
+      setLiveSources((prevSources) =>
+        prevSources.map((s) =>
           s.key === source.key ? { ...s, channelNumber: 0 } : s
         )
       );
@@ -473,14 +501,16 @@ function LivePageClient() {
     if (channel.tvgId && currentSource) {
       try {
         setIsEpgLoading(true); // 开始加载 EPG 数据
-        const response = await fetch(`/api/live/epg?source=${currentSource.key}&tvgId=${channel.tvgId}`);
+        const response = await fetch(
+          `/api/live/epg?source=${currentSource.key}&tvgId=${channel.tvgId}`
+        );
         if (response.ok) {
           const result = await response.json();
           if (result.success) {
             // 清洗EPG数据，去除重叠的节目
             const cleanedData = {
               ...result.data,
-              programs: cleanEpgData(result.data.programs)
+              programs: cleanEpgData(result.data.programs),
             };
             setEpgData(cleanedData);
           }
@@ -502,7 +532,9 @@ function LivePageClient() {
     if (!channelListRef.current) return;
 
     // 使用 data 属性来查找频道元素
-    const targetElement = channelListRef.current.querySelector(`[data-channel-id="${channel.id}"]`) as HTMLButtonElement;
+    const targetElement = channelListRef.current.querySelector(
+      `[data-channel-id="${channel.id}"]`
+    ) as HTMLButtonElement;
 
     if (targetElement) {
       // 计算滚动位置，使频道居中显示
@@ -511,12 +543,16 @@ function LivePageClient() {
       const elementRect = targetElement.getBoundingClientRect();
 
       // 计算目标滚动位置
-      const scrollTop = container.scrollTop + (elementRect.top - containerRect.top) - (containerRect.height / 2) + (elementRect.height / 2);
+      const scrollTop =
+        container.scrollTop +
+        (elementRect.top - containerRect.top) -
+        containerRect.height / 2 +
+        elementRect.height / 2;
 
       // 平滑滚动到目标位置
       container.scrollTo({
         top: Math.max(0, scrollTop),
-        behavior: 'smooth'
+        behavior: 'smooth',
       });
     }
   };
@@ -535,7 +571,9 @@ function LivePageClient() {
     }
 
     // 直接通过 data-group 属性查找目标按钮
-    const targetButton = groupContainerRef.current.querySelector(`[data-group="${group}"]`) as HTMLButtonElement;
+    const targetButton = groupContainerRef.current.querySelector(
+      `[data-group="${group}"]`
+    ) as HTMLButtonElement;
 
     if (targetButton) {
       // 手动设置分组状态，确保状态一致性
@@ -629,11 +667,16 @@ function LivePageClient() {
     if (isSwitchingSource) return;
 
     setSelectedGroup(group);
-    const filtered = currentChannels.filter(channel => channel.group === group);
+    const filtered = currentChannels.filter(
+      (channel) => channel.group === group
+    );
     setFilteredChannels(filtered);
 
     // 如果当前选中的频道在新的分组中，自动滚动到该频道位置
-    if (currentChannel && filtered.some(channel => channel.id === currentChannel.id)) {
+    if (
+      currentChannel &&
+      filtered.some((channel) => channel.id === currentChannel.id)
+    ) {
       setTimeout(() => {
         scrollToChannel(currentChannel);
       }, 100);
@@ -642,7 +685,7 @@ function LivePageClient() {
       if (channelListRef.current) {
         channelListRef.current.scrollTo({
           top: 0,
-          behavior: 'smooth'
+          behavior: 'smooth',
         });
       }
     }
@@ -664,19 +707,28 @@ function LivePageClient() {
       try {
         if (newFavorited) {
           // 如果未收藏，添加收藏
-          await saveFavorite(`live_${currentSourceRef.current.key}`, `live_${currentChannelRef.current.id}`, {
-            title: currentChannelRef.current.name,
-            source_name: currentSourceRef.current.name,
-            year: '',
-            cover: `/api/proxy/logo?url=${encodeURIComponent(currentChannelRef.current.logo)}&source=${currentSourceRef.current.key}`,
-            total_episodes: 1,
-            save_time: Date.now(),
-            search_title: '',
-            origin: 'live',
-          });
+          await saveFavorite(
+            `live_${currentSourceRef.current.key}`,
+            `live_${currentChannelRef.current.id}`,
+            {
+              title: currentChannelRef.current.name,
+              source_name: currentSourceRef.current.name,
+              year: '',
+              cover: `/api/proxy/logo?url=${encodeURIComponent(
+                currentChannelRef.current.logo
+              )}&source=${currentSourceRef.current.key}`,
+              total_episodes: 1,
+              save_time: Date.now(),
+              search_title: '',
+              origin: 'live',
+            }
+          );
         } else {
           // 如果已收藏，删除收藏
-          await deleteFavorite(`live_${currentSourceRef.current.key}`, `live_${currentChannelRef.current.id}`);
+          await deleteFavorite(
+            `live_${currentSourceRef.current.key}`,
+            `live_${currentChannelRef.current.id}`
+          );
         }
       } catch (err) {
         console.error('收藏操作失败:', err);
@@ -699,7 +751,10 @@ function LivePageClient() {
     if (!currentSource || !currentChannel) return;
     (async () => {
       try {
-        const fav = await checkIsFavorited(`live_${currentSource.key}`, `live_${currentChannel.id}`);
+        const fav = await checkIsFavorited(
+          `live_${currentSource.key}`,
+          `live_${currentChannel.id}`
+        );
         setFavorited(fav);
         favoritedRef.current = fav;
       } catch (err) {
@@ -715,7 +770,10 @@ function LivePageClient() {
     const unsubscribe = subscribeToDataUpdates(
       'favoritesUpdated',
       (favorites: Record<string, any>) => {
-        const key = generateStorageKey(`live_${currentSource.key}`, `live_${currentChannel.id}`);
+        const key = generateStorageKey(
+          `live_${currentSource.key}`,
+          `live_${currentChannel.id}`
+        );
         const isFav = !!favorites[key];
         setFavorited(isFav);
         favoritedRef.current = isFav;
@@ -766,7 +824,10 @@ function LivePageClient() {
         // 代理返回的播放列表使用站内相对地址，这里补上 origin 再解析
         try {
           const url = new URL(context.url, window.location.origin);
-          url.searchParams.set('moontv-source', currentSourceRef.current?.key || '');
+          url.searchParams.set(
+            'moontv-source',
+            currentSourceRef.current?.key || ''
+          );
           context.url = url.toString();
         } catch (error) {
           // ignore
@@ -777,7 +838,8 @@ function LivePageClient() {
           (context as any).type === 'level'
         ) {
           // 判断是否浏览器直连
-          const isLiveDirectConnectStr = localStorage.getItem('liveDirectConnect');
+          const isLiveDirectConnectStr =
+            localStorage.getItem('liveDirectConnect');
           const isLiveDirectConnect = isLiveDirectConnectStr === 'true';
           if (isLiveDirectConnect) {
             // 浏览器直连，使用 URL 对象处理参数
@@ -868,7 +930,9 @@ function LivePageClient() {
 
       // precheck type
       let type = 'm3u8';
-      const precheckUrl = `/api/live/precheck?url=${encodeURIComponent(videoUrl)}&moontv-source=${currentSourceRef.current?.key || ''}`;
+      const precheckUrl = `/api/live/precheck?url=${encodeURIComponent(
+        videoUrl
+      )}&moontv-source=${currentSourceRef.current?.key || ''}`;
       const precheckResponse = await fetch(precheckUrl);
       if (!precheckResponse.ok) {
         console.error('预检查失败:', precheckResponse.statusText);
@@ -890,7 +954,9 @@ function LivePageClient() {
       setUnsupportedType(null);
 
       const customType = { m3u8: m3u8Loader };
-      const targetUrl = `/api/proxy/m3u8?url=${encodeURIComponent(videoUrl)}&moontv-source=${currentSourceRef.current?.key || ''}`;
+      const targetUrl = `/api/proxy/m3u8?url=${encodeURIComponent(
+        videoUrl
+      )}&moontv-source=${currentSourceRef.current?.key || ''}`;
       try {
         // 创建新的播放器实例
         Artplayer.USE_RAF = false;
@@ -921,7 +987,7 @@ function LivePageClient() {
           playsInline: true,
           autoPlayback: false,
           airplay: true,
-          theme: '#22c55e',
+          theme: '#E50914',
           lang: 'zh-cn',
           hotkey: false,
           fastForward: false, // 直播不需要快进
@@ -935,7 +1001,7 @@ function LivePageClient() {
           customType: customType,
           icons: {
             loading:
-              '<img src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI1MCIgaGVpZ2h0PSI1MCIgdmlld0JveD0iMCAwIDUwIDUwIj48cGF0aCBkPSJNMjUuMjUxIDYuNDYxYy0xMC4zMTggMC0xOC42ODMgOC4zNjUtMTguNjgzIDE4LjY4M2g0LjA2OGMwLTguMDcgNi41NDUtMTQuNjE1IDE0LjYxNS0xNC42MTVWNi40NjF6IiBmaWxsPSIjMDA5Njg4Ij48YW5pbWF0ZVRyYW5zZm9ybSBhdHRyaWJ1dGVOYW1lPSJ0cmFuc2Zvcm0iIGF0dHJpYnV0ZVR5cGU9IlhNTCIgZHVyPSIxcyIgZnJvbT0iMCAyNSAyNSIgcmVwZWF0Q291bnQ9ImluZGVmaW5pdGUiIHRvPSIzNjAgMjUgMjUiIHR5cGU9InJvdGF0ZSIvPjwvcGF0aD48L3N2Zz4=">',
+              '<svg width="44" height="44" viewBox="0 0 44 44" xmlns="http://www.w3.org/2000/svg"><circle cx="22" cy="22" r="18" fill="none" stroke="rgba(255,255,255,0.16)" stroke-width="3"/><path d="M22 4a18 18 0 0 1 18 18" fill="none" stroke="#E50914" stroke-width="3" stroke-linecap="round"><animateTransform attributeName="transform" type="rotate" from="0 22 22" to="360 22 22" dur="0.85s" repeatCount="indefinite"/></path></svg>',
           },
         });
 
@@ -943,7 +1009,6 @@ function LivePageClient() {
         artPlayerRef.current.on('ready', () => {
           setError(null);
           setIsVideoLoading(false);
-
         });
 
         artPlayerRef.current.on('loadstart', () => {
@@ -972,12 +1037,11 @@ function LivePageClient() {
             targetUrl
           );
         }
-
       } catch (err) {
         console.error('创建播放器失败:', err);
         // 不设置错误，只记录日志
       }
-    }
+    };
     preload();
   }, [Artplayer, Hls, videoUrl, currentChannel, loading]);
 
@@ -1062,65 +1126,12 @@ function LivePageClient() {
   if (loading) {
     return (
       <PageLayout activePath='/live'>
-        <div className='flex items-center justify-center min-h-screen bg-transparent'>
-          <div className='text-center max-w-md mx-auto px-6'>
-            {/* 动画直播图标 */}
-            <div className='relative mb-8'>
-              <div className='relative mx-auto w-24 h-24 bg-gradient-to-r from-green-500 to-emerald-600 rounded-2xl shadow-2xl flex items-center justify-center transform hover:scale-105 transition-transform duration-300'>
-                <div className='text-white text-4xl'>📺</div>
-                {/* 旋转光环 */}
-                <div className='absolute -inset-2 bg-gradient-to-r from-green-500 to-emerald-600 rounded-2xl opacity-20 animate-spin'></div>
-              </div>
-
-              {/* 浮动粒子效果 */}
-              <div className='absolute top-0 left-0 w-full h-full pointer-events-none'>
-                <div className='absolute top-2 left-2 w-2 h-2 bg-green-400 rounded-full animate-bounce'></div>
-                <div
-                  className='absolute top-4 right-4 w-1.5 h-1.5 bg-emerald-400 rounded-full animate-bounce'
-                  style={{ animationDelay: '0.5s' }}
-                ></div>
-                <div
-                  className='absolute bottom-3 left-6 w-1 h-1 bg-lime-400 rounded-full animate-bounce'
-                  style={{ animationDelay: '1s' }}
-                ></div>
-              </div>
-            </div>
-
-            {/* 进度指示器 */}
-            <div className='mb-6 w-80 mx-auto'>
-              <div className='flex justify-center space-x-2 mb-4'>
-                <div
-                  className={`w-3 h-3 rounded-full transition-all duration-500 ${loadingStage === 'loading' ? 'bg-green-500 scale-125' : 'bg-green-500'
-                    }`}
-                ></div>
-                <div
-                  className={`w-3 h-3 rounded-full transition-all duration-500 ${loadingStage === 'fetching' ? 'bg-green-500 scale-125' : 'bg-green-500'
-                    }`}
-                ></div>
-                <div
-                  className={`w-3 h-3 rounded-full transition-all duration-500 ${loadingStage === 'ready' ? 'bg-green-500 scale-125' : 'bg-gray-300'
-                    }`}
-                ></div>
-              </div>
-
-              {/* 进度条 */}
-              <div className='w-full bg-gray-200 dark:bg-gray-700 rounded-full h-2 overflow-hidden'>
-                <div
-                  className='h-full bg-gradient-to-r from-green-500 to-emerald-600 rounded-full transition-all duration-1000 ease-out'
-                  style={{
-                    width:
-                      loadingStage === 'loading' ? '33%' : loadingStage === 'fetching' ? '66%' : '100%',
-                  }}
-                ></div>
-              </div>
-            </div>
-
-            {/* 加载消息 */}
-            <div className='space-y-2'>
-              <p className='text-xl font-semibold text-gray-800 dark:text-gray-200 animate-pulse'>
-                {loadingMessage}
-              </p>
-            </div>
+        <div className='flex items-center justify-center min-h-[calc(100vh-5rem)] px-4'>
+          <div className='flex flex-col items-center gap-4'>
+            <div className='w-9 h-9 rounded-full border-2 border-white/15 border-t-[#E50914] animate-spin' />
+            <p className='text-xs tracking-[0.14em] text-gray-500 dark:text-white/60 font-medium'>
+              {loadingMessage}
+            </p>
           </div>
         </div>
       </PageLayout>
@@ -1130,41 +1141,28 @@ function LivePageClient() {
   if (error) {
     return (
       <PageLayout activePath='/live'>
-        <div className='flex items-center justify-center min-h-screen bg-transparent'>
-          <div className='text-center max-w-md mx-auto px-6'>
-            {/* 错误图标 */}
-            <div className='relative mb-8'>
-              <div className='relative mx-auto w-24 h-24 bg-gradient-to-r from-red-500 to-orange-500 rounded-2xl shadow-2xl flex items-center justify-center transform hover:scale-105 transition-transform duration-300'>
-                <div className='text-white text-4xl'>😵</div>
-                {/* 脉冲效果 */}
-                <div className='absolute -inset-2 bg-gradient-to-r from-red-500 to-orange-500 rounded-2xl opacity-20 animate-pulse'></div>
-              </div>
+        <div className='flex items-center justify-center min-h-[calc(100vh-5rem)] px-4'>
+          <div className='w-full max-w-md rounded-2xl bg-white dark:bg-[#18181b] border border-black/[0.06] dark:border-white/[0.08] p-8 text-center shadow-2xl'>
+            <div className='w-14 h-14 mx-auto mb-5 rounded-full bg-[#E50914]/12 border border-[#E50914]/25 flex items-center justify-center'>
+              <AlertCircle
+                className='w-7 h-7 text-[#E50914]'
+                strokeWidth={1.75}
+              />
             </div>
-
-            {/* 错误信息 */}
-            <div className='space-y-4 mb-8'>
-              <h2 className='text-2xl font-bold text-gray-800 dark:text-gray-200'>
-                哎呀，出现了一些问题
-              </h2>
-              <div className='bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 rounded-lg p-4'>
-                <p className='text-red-600 dark:text-red-400 font-medium'>
-                  {error}
-                </p>
-              </div>
-              <p className='text-sm text-gray-500 dark:text-gray-400'>
-                请检查网络连接或尝试刷新页面
-              </p>
-            </div>
-
-            {/* 操作按钮 */}
-            <div className='space-y-3'>
-              <button
-                onClick={() => window.location.reload()}
-                className='w-full px-6 py-3 bg-gradient-to-r from-blue-500 to-cyan-600 text-white rounded-xl font-medium hover:from-blue-600 hover:to-cyan-700 transform hover:scale-105 transition-all duration-200 shadow-lg hover:shadow-xl'
-              >
-                🔄 重新尝试
-              </button>
-            </div>
+            <h2 className='text-xl font-bold text-gray-900 dark:text-white mb-2'>
+              直播加载失败
+            </h2>
+            <p className='text-sm text-gray-500 dark:text-white/55 mb-6 leading-relaxed'>
+              {error}
+            </p>
+            <button
+              type='button'
+              onClick={() => window.location.reload()}
+              className='w-full inline-flex items-center justify-center gap-2 px-5 py-2.5 bg-[#E50914] hover:bg-[#f6121d] text-white rounded-lg text-sm font-semibold transition-all shadow-lg'
+            >
+              <RotateCcw className='w-4 h-4' strokeWidth={1.75} />
+              <span>重新加载</span>
+            </button>
           </div>
         </div>
       </PageLayout>
@@ -1173,45 +1171,35 @@ function LivePageClient() {
 
   return (
     <PageLayout activePath='/live'>
-      <div className='flex flex-col gap-3 py-4 px-5 lg:px-[3rem] 2xl:px-20'>
-        {/* 第一行：页面标题 */}
-        <div className='py-1'>
-          <h1 className='text-xl font-semibold text-gray-900 dark:text-gray-100 flex items-center gap-2 max-w-[80%]'>
-            <Radio className='w-5 h-5 text-blue-500 flex-shrink-0' />
+      <div className='max-w-[1600px] mx-auto w-full flex flex-col gap-4 py-4 sm:py-6 px-4 sm:px-8 lg:px-12'>
+        {/* 第一行：页面标题与折叠控制 */}
+        <div className='flex items-center justify-between gap-4'>
+          <h1 className='text-lg sm:text-xl font-bold text-gray-900 dark:text-white flex items-center gap-2.5 min-w-0'>
+            <Radio className='w-5 h-5 text-[#E50914] flex-shrink-0' />
             <div className='min-w-0 flex-1'>
               <div className='truncate'>
                 {currentSource?.name}
                 {currentSource && currentChannel && (
-                  <span className='text-gray-500 dark:text-gray-400'>
-                    {` > ${currentChannel.name}`}
-                  </span>
-                )}
-                {currentSource && !currentChannel && (
-                  <span className='text-gray-500 dark:text-gray-400'>
-                    {` > ${currentSource.name}`}
+                  <span className='text-gray-500 dark:text-white/50 font-medium'>
+                    {` · ${currentChannel.name}`}
                   </span>
                 )}
               </div>
             </div>
           </h1>
-        </div>
 
-        {/* 第二行：播放器和频道列表 */}
-        <div className='space-y-2'>
           {/* 折叠控制 - 仅在 lg 及以上屏幕显示 */}
-          <div className='hidden lg:flex justify-end'>
+          <div className='hidden lg:flex justify-end flex-shrink-0'>
             <button
-              onClick={() =>
-                setIsChannelListCollapsed(!isChannelListCollapsed)
-              }
-              className='group relative flex items-center space-x-1.5 px-3 py-1.5 rounded-full bg-white/80 hover:bg-white dark:bg-gray-800/80 dark:hover:bg-gray-800 backdrop-blur-sm border border-gray-200/50 dark:border-gray-700/50 shadow-sm hover:shadow-md transition-all duration-200'
-              title={
-                isChannelListCollapsed ? '显示频道列表' : '隐藏频道列表'
-              }
+              type='button'
+              onClick={() => setIsChannelListCollapsed(!isChannelListCollapsed)}
+              className='group flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-white/90 hover:bg-white dark:bg-[#1c1c1f] dark:hover:bg-[#26262a] border border-black/[0.08] dark:border-white/[0.08] shadow-sm transition-all duration-200'
+              title={isChannelListCollapsed ? '显示频道列表' : '隐藏频道列表'}
             >
               <svg
-                className={`w-3.5 h-3.5 text-gray-500 dark:text-gray-400 transition-transform duration-200 ${isChannelListCollapsed ? 'rotate-180' : 'rotate-0'
-                  }`}
+                className={`w-3.5 h-3.5 text-gray-500 dark:text-white/60 transition-transform duration-200 ${
+                  isChannelListCollapsed ? 'rotate-180' : 'rotate-0'
+                }`}
                 fill='none'
                 stroke='currentColor'
                 viewBox='0 0 24 24'
@@ -1223,180 +1211,167 @@ function LivePageClient() {
                   d='M9 5l7 7-7 7'
                 />
               </svg>
-              <span className='text-xs font-medium text-gray-600 dark:text-gray-300'>
-                {isChannelListCollapsed ? '显示' : '隐藏'}
+              <span className='text-xs font-medium text-gray-700 dark:text-white/80'>
+                {isChannelListCollapsed ? '展开频道' : '收起频道'}
               </span>
-
-              {/* 精致的状态指示点 */}
-              <div
-                className={`absolute -top-0.5 -right-0.5 w-2 h-2 rounded-full transition-all duration-200 ${isChannelListCollapsed
-                  ? 'bg-orange-400 animate-pulse'
-                  : 'bg-green-400'
-                  }`}
-              ></div>
             </button>
           </div>
+        </div>
 
-          <div className={`grid gap-4 lg:h-[500px] xl:h-[650px] 2xl:h-[750px] transition-all duration-300 ease-in-out ${isChannelListCollapsed
-            ? 'grid-cols-1'
-            : 'grid-cols-1 md:grid-cols-4'
-            }`}>
-            {/* 播放器 */}
-            <div className={`h-full transition-all duration-300 ease-in-out ${isChannelListCollapsed ? 'col-span-1' : 'md:col-span-3'}`}>
-              <div className='relative w-full h-[300px] lg:h-full'>
-                <div
-                  ref={artRef}
-                  className='bg-black w-full h-full rounded-xl overflow-hidden shadow-lg border border-white/0 dark:border-white/30'
-                ></div>
+        {/* 第二行：播放器和频道列表 */}
+        <div
+          className={`grid gap-5 items-stretch transition-all duration-300 ${
+            isChannelListCollapsed
+              ? 'grid-cols-1'
+              : 'grid-cols-1 lg:grid-cols-12'
+          }`}
+        >
+          {/* 16:9 直播播放器主舞台 */}
+          <div
+            className={
+              isChannelListCollapsed
+                ? 'max-w-[1380px] mx-auto w-full'
+                : 'lg:col-span-8 xl:col-span-9'
+            }
+          >
+            <div className='relative w-full aspect-video rounded-xl overflow-hidden bg-black ring-1 ring-black/10 dark:ring-white/[0.08] shadow-[0_24px_80px_rgba(0,0,0,0.85)]'>
+              <div ref={artRef} className='bg-black w-full h-full' />
 
-                {/* 不支持的直播类型提示 */}
-                {unsupportedType && (
-                  <div className='absolute inset-0 bg-black/90 backdrop-blur-sm rounded-xl overflow-hidden shadow-lg border border-white/0 dark:border-white/30 flex items-center justify-center z-[600] transition-all duration-300'>
-                    <div className='text-center max-w-md mx-auto px-6'>
-                      <div className='relative mb-8'>
-                        <div className='relative mx-auto w-24 h-24 bg-gradient-to-r from-orange-500 to-red-600 rounded-2xl shadow-2xl flex items-center justify-center transform hover:scale-105 transition-transform duration-300'>
-                          <div className='text-white text-4xl'>⚠️</div>
-                          <div className='absolute -inset-2 bg-gradient-to-r from-orange-500 to-red-600 rounded-2xl opacity-20 animate-pulse'></div>
-                        </div>
-                      </div>
-                      <div className='space-y-4'>
-                        <h3 className='text-xl font-semibold text-white'>
-                          暂不支持的直播流类型
-                        </h3>
-                        <div className='bg-orange-500/20 border border-orange-500/30 rounded-lg p-4'>
-                          <p className='text-orange-300 font-medium'>
-                            当前频道直播流类型：<span className='text-white font-bold'>{unsupportedType.toUpperCase()}</span>
-                          </p>
-                          <p className='text-sm text-orange-200 mt-2'>
-                            目前仅支持 M3U8 格式的直播流
-                          </p>
-                        </div>
-                        <p className='text-sm text-gray-300'>
-                          请尝试其他频道
-                        </p>
-                      </div>
+              {/* 不支持的直播类型提示 */}
+              {unsupportedType && (
+                <div className='absolute inset-0 bg-black/88 backdrop-blur-md flex items-center justify-center z-[600] p-6'>
+                  <div className='text-center max-w-sm space-y-3'>
+                    <div className='w-12 h-12 mx-auto rounded-full bg-[#E50914]/15 border border-[#E50914]/30 flex items-center justify-center'>
+                      <AlertCircle className='w-6 h-6 text-[#E50914]' />
                     </div>
+                    <h3 className='text-base font-bold text-white'>
+                      暂不支持的直播流格式
+                    </h3>
+                    <p className='text-xs text-white/65 leading-relaxed'>
+                      当前流类型：{unsupportedType.toUpperCase()} · 网页端仅支持
+                      M3U8 格式，请切换其他频道。
+                    </p>
                   </div>
-                )}
+                </div>
+              )}
 
-                {/* 视频加载蒙层 */}
-                {isVideoLoading && (
-                  <div className='absolute inset-0 bg-black/85 backdrop-blur-sm rounded-xl overflow-hidden shadow-lg border border-white/0 dark:border-white/30 flex items-center justify-center z-[500] transition-all duration-300'>
-                    <div className='text-center max-w-md mx-auto px-6'>
-                      <div className='relative mb-8'>
-                        <div className='relative mx-auto w-24 h-24 bg-gradient-to-r from-green-500 to-emerald-600 rounded-2xl shadow-2xl flex items-center justify-center transform hover:scale-105 transition-transform duration-300'>
-                          <div className='text-white text-4xl'>📺</div>
-                          <div className='absolute -inset-2 bg-gradient-to-r from-green-500 to-emerald-600 rounded-2xl opacity-20 animate-spin'></div>
-                        </div>
-                      </div>
-                      <div className='space-y-2'>
-                        <p className='text-xl font-semibold text-white animate-pulse'>
-                          🔄 IPTV 加载中...
-                        </p>
-                      </div>
-                    </div>
+              {/* 极简画内缓冲蒙层 */}
+              {isVideoLoading && (
+                <div className='absolute inset-0 bg-black/80 backdrop-blur-sm flex items-center justify-center z-[500]'>
+                  <div className='flex flex-col items-center gap-3'>
+                    <div className='w-9 h-9 rounded-full border-2 border-white/15 border-t-[#E50914] animate-spin' />
+                    <p className='text-xs tracking-[0.14em] text-white/70 font-medium'>
+                      正在连接直播信号
+                    </p>
                   </div>
-                )}
-              </div>
+                </div>
+              )}
             </div>
+          </div>
 
-            {/* 频道列表 */}
-            <div className={`h-[300px] lg:h-full md:overflow-hidden transition-all duration-300 ease-in-out ${isChannelListCollapsed
-              ? 'md:col-span-1 lg:hidden lg:opacity-0 lg:scale-95'
-              : 'md:col-span-1 lg:opacity-100 lg:scale-100'
-              }`}>
-              <div className='md:ml-2 px-4 py-0 h-full rounded-xl bg-black/10 dark:bg-white/5 flex flex-col border border-white/0 dark:border-white/30 overflow-hidden'>
+          {/* 频道与直播源面板 */}
+          {!isChannelListCollapsed && (
+            <div className='lg:col-span-4 xl:col-span-3 h-[420px] lg:h-auto lg:relative'>
+              <div className='h-full lg:absolute lg:inset-0 rounded-xl bg-white/90 dark:bg-[#18181b] border border-black/[0.06] dark:border-white/[0.07] flex flex-col overflow-hidden shadow-xl'>
                 {/* 主要的 Tab 切换 */}
-                <div className='flex mb-1 -mx-6 flex-shrink-0'>
-                  <div
+                <div className='flex border-b border-black/[0.06] dark:border-white/[0.07] flex-shrink-0'>
+                  <button
+                    type='button'
                     onClick={() => setActiveTab('channels')}
-                    className={`flex-1 py-3 px-6 text-center cursor-pointer transition-all duration-200 font-medium
-                      ${activeTab === 'channels'
-                        ? 'text-green-600 dark:text-green-400'
-                        : 'text-gray-700 hover:text-green-600 bg-black/5 dark:bg-white/5 dark:text-gray-300 dark:hover:text-green-400 hover:bg-black/3 dark:hover:bg-white/3'
-                      }
-                    `.trim()}
+                    className={`relative flex-1 py-3.5 px-4 text-center cursor-pointer transition-colors duration-200 ${
+                      activeTab === 'channels'
+                        ? 'text-sm font-semibold text-gray-900 dark:text-white'
+                        : 'text-sm font-medium text-gray-500 hover:text-gray-900 dark:text-white/50 dark:hover:text-white'
+                    }`}
                   >
                     频道
-                  </div>
-                  <div
+                    {activeTab === 'channels' && (
+                      <span className='absolute bottom-0 left-6 right-6 h-[2px] rounded-full bg-[#E50914]' />
+                    )}
+                  </button>
+                  <button
+                    type='button'
                     onClick={() => setActiveTab('sources')}
-                    className={`flex-1 py-3 px-6 text-center cursor-pointer transition-all duration-200 font-medium
-                      ${activeTab === 'sources'
-                        ? 'text-green-600 dark:text-green-400'
-                        : 'text-gray-700 hover:text-green-600 bg-black/5 dark:bg-white/5 dark:text-gray-300 dark:hover:text-green-400 hover:bg-black/3 dark:hover:bg-white/3'
-                      }
-                    `.trim()}
+                    className={`relative flex-1 py-3.5 px-4 text-center cursor-pointer transition-colors duration-200 ${
+                      activeTab === 'sources'
+                        ? 'text-sm font-semibold text-gray-900 dark:text-white'
+                        : 'text-sm font-medium text-gray-500 hover:text-gray-900 dark:text-white/50 dark:hover:text-white'
+                    }`}
                   >
                     直播源
-                  </div>
+                    {activeTab === 'sources' && (
+                      <span className='absolute bottom-0 left-6 right-6 h-[2px] rounded-full bg-[#E50914]' />
+                    )}
+                  </button>
                 </div>
 
                 {/* 频道 Tab 内容 */}
                 {activeTab === 'channels' && (
-                  <>
+                  <div className='px-4 pt-3 pb-4 flex-1 min-h-0 flex flex-col'>
                     {/* 分组标签 */}
-                    <div className='flex items-center gap-4 mb-4 border-b border-gray-300 dark:border-gray-700 -mx-6 px-6 flex-shrink-0'>
-                      {/* 切换状态提示 */}
+                    <div className='flex items-center gap-2 mb-3 border-b border-black/[0.06] dark:border-white/[0.07] flex-shrink-0'>
                       {isSwitchingSource && (
-                        <div className='flex items-center gap-2 text-sm text-amber-600 dark:text-amber-400'>
-                          <div className='w-2 h-2 bg-amber-500 rounded-full animate-pulse'></div>
-                          切换直播源中...
+                        <div className='flex items-center gap-1.5 text-xs text-amber-500'>
+                          <div className='w-1.5 h-1.5 bg-amber-500 rounded-full animate-pulse' />
+                          切换中...
                         </div>
                       )}
 
                       <div
-                        className='flex-1 overflow-x-auto'
+                        className='flex-1 overflow-x-auto scrollbar-hide'
                         ref={groupContainerRef}
                         onMouseEnter={() => {
-                          // 鼠标进入分组标签区域时，添加滚轮事件监听
                           const container = groupContainerRef.current;
                           if (container) {
                             const handleWheel = (e: WheelEvent) => {
-                              if (container.scrollWidth > container.clientWidth) {
+                              if (
+                                container.scrollWidth > container.clientWidth
+                              ) {
                                 e.preventDefault();
                                 container.scrollLeft += e.deltaY;
                               }
                             };
-                            container.addEventListener('wheel', handleWheel, { passive: false });
-                            // 将事件处理器存储在容器上，以便后续移除
+                            container.addEventListener('wheel', handleWheel, {
+                              passive: false,
+                            });
                             (container as any)._wheelHandler = handleWheel;
                           }
                         }}
                         onMouseLeave={() => {
-                          // 鼠标离开分组标签区域时，移除滚轮事件监听
                           const container = groupContainerRef.current;
                           if (container && (container as any)._wheelHandler) {
-                            container.removeEventListener('wheel', (container as any)._wheelHandler);
+                            container.removeEventListener(
+                              'wheel',
+                              (container as any)._wheelHandler
+                            );
                             delete (container as any)._wheelHandler;
                           }
                         }}
                       >
-                        <div className='flex gap-4 min-w-max'>
+                        <div className='flex gap-2 min-w-max'>
                           {Object.keys(groupedChannels).map((group, index) => (
                             <button
                               key={group}
+                              type='button'
                               data-group={group}
                               ref={(el) => {
                                 groupButtonRefs.current[index] = el;
                               }}
                               onClick={() => handleGroupChange(group)}
                               disabled={isSwitchingSource}
-                              className={`w-20 relative py-2 text-sm font-medium transition-colors flex-shrink-0 text-center overflow-hidden
-                                 ${isSwitchingSource
-                                  ? 'text-gray-400 dark:text-gray-600 cursor-not-allowed opacity-50'
+                              className={`relative px-2.5 py-2 text-xs font-medium transition-colors flex-shrink-0 whitespace-nowrap ${
+                                isSwitchingSource
+                                  ? 'text-gray-400 dark:text-white/30 cursor-not-allowed'
                                   : selectedGroup === group
-                                    ? 'text-green-500 dark:text-green-400'
-                                    : 'text-gray-700 hover:text-green-600 dark:text-gray-300 dark:hover:text-green-400'
-                                }
-                               `.trim()}
+                                  ? 'text-gray-900 dark:text-white font-semibold'
+                                  : 'text-gray-500 hover:text-gray-900 dark:text-white/50 dark:hover:text-white'
+                              }`}
                             >
-                              <div className='px-1 overflow-hidden whitespace-nowrap' title={group}>
-                                {group}
-                              </div>
-                              {selectedGroup === group && !isSwitchingSource && (
-                                <div className='absolute bottom-0 left-0 right-0 h-0.5 bg-green-500 dark:bg-green-400' />
-                              )}
+                              {group}
+                              {selectedGroup === group &&
+                                !isSwitchingSource && (
+                                  <div className='absolute bottom-0 left-1 right-1 h-0.5 rounded-full bg-[#E50914]' />
+                                )}
                             </button>
                           ))}
                         </div>
@@ -1404,41 +1379,54 @@ function LivePageClient() {
                     </div>
 
                     {/* 频道列表 */}
-                    <div ref={channelListRef} className='flex-1 overflow-y-auto space-y-2 pb-4'>
+                    <div
+                      ref={channelListRef}
+                      className='flex-1 overflow-y-auto space-y-1.5 pr-0.5'
+                    >
                       {filteredChannels.length > 0 ? (
-                        filteredChannels.map(channel => {
+                        filteredChannels.map((channel) => {
                           const isActive = channel.id === currentChannel?.id;
                           return (
                             <button
                               key={channel.id}
+                              type='button'
                               data-channel-id={channel.id}
                               onClick={() => handleChannelChange(channel)}
                               disabled={isSwitchingSource}
-                              className={`w-full p-3 rounded-lg text-left transition-all duration-200 ${isSwitchingSource
-                                ? 'opacity-50 cursor-not-allowed'
-                                : isActive
-                                  ? 'bg-green-100 dark:bg-green-900/30 border border-green-300 dark:border-green-700'
-                                  : 'hover:bg-gray-100 dark:hover:bg-gray-700'
-                                }`}
+                              className={`w-full p-2.5 rounded-lg text-left transition-all duration-200 ${
+                                isSwitchingSource
+                                  ? 'opacity-50 cursor-not-allowed'
+                                  : isActive
+                                  ? 'bg-black/[0.04] dark:bg-white/[0.08] border border-[#E50914]/75'
+                                  : 'border border-transparent hover:bg-black/[0.03] dark:hover:bg-white/[0.05]'
+                              }`}
                             >
                               <div className='flex items-center gap-3'>
-                                <div className='w-10 h-10 bg-gray-300 dark:bg-gray-700 rounded-lg flex items-center justify-center flex-shrink-0 overflow-hidden'>
+                                <div className='w-9 h-9 bg-black/[0.05] dark:bg-[#222226] rounded-lg flex items-center justify-center flex-shrink-0 overflow-hidden'>
                                   {channel.logo ? (
                                     <img
-                                      src={`/api/proxy/logo?url=${encodeURIComponent(channel.logo)}&source=${currentSource?.key || ''}`}
+                                      src={`/api/proxy/logo?url=${encodeURIComponent(
+                                        channel.logo
+                                      )}&source=${currentSource?.key || ''}`}
                                       alt={channel.name}
                                       className='w-full h-full rounded object-contain'
-                                      loading="lazy"
+                                      loading='lazy'
                                     />
                                   ) : (
-                                    <Tv className='w-5 h-5 text-gray-500' />
+                                    <Tv className='w-4 h-4 text-gray-400 dark:text-white/40' />
                                   )}
                                 </div>
                                 <div className='flex-1 min-w-0'>
-                                  <div className='text-sm font-medium text-gray-900 dark:text-gray-100 truncate' title={channel.name}>
+                                  <div
+                                    className='text-sm font-medium text-gray-900 dark:text-white truncate'
+                                    title={channel.name}
+                                  >
                                     {channel.name}
                                   </div>
-                                  <div className='text-xs text-gray-500 dark:text-gray-400 mt-1' title={channel.group}>
+                                  <div
+                                    className='text-xs text-gray-500 dark:text-white/45 mt-0.5'
+                                    title={channel.group}
+                                  >
                                     {channel.group}
                                   </div>
                                 </div>
@@ -1448,70 +1436,67 @@ function LivePageClient() {
                         })
                       ) : (
                         <div className='flex flex-col items-center justify-center py-12 text-center'>
-                          <div className='w-16 h-16 bg-gray-100 dark:bg-gray-800 rounded-full flex items-center justify-center mb-4'>
-                            <Tv className='w-8 h-8 text-gray-400 dark:text-gray-600' />
-                          </div>
-                          <p className='text-gray-500 dark:text-gray-400 font-medium'>
+                          <Tv className='w-7 h-7 text-gray-400 dark:text-white/30 mb-2' />
+                          <p className='text-xs text-gray-500 dark:text-white/50'>
                             暂无可用频道
-                          </p>
-                          <p className='text-sm text-gray-400 dark:text-gray-500 mt-1'>
-                            请选择其他直播源或稍后再试
                           </p>
                         </div>
                       )}
                     </div>
-                  </>
+                  </div>
                 )}
 
                 {/* 直播源 Tab 内容 */}
                 {activeTab === 'sources' && (
-                  <div className='flex flex-col h-full mt-4'>
-                    <div className='flex-1 overflow-y-auto space-y-2 pb-20'>
+                  <div className='px-4 pt-3 pb-4 flex-1 min-h-0 flex flex-col'>
+                    <div className='flex-1 overflow-y-auto space-y-1.5 pr-0.5'>
                       {liveSources.length > 0 ? (
                         liveSources.map((source) => {
-                          const isCurrentSource = source.key === currentSource?.key;
+                          const isCurrentSource =
+                            source.key === currentSource?.key;
                           return (
                             <div
                               key={source.key}
-                              onClick={() => !isCurrentSource && handleSourceChange(source)}
-                              className={`flex items-start gap-3 px-2 py-3 rounded-lg transition-all select-none duration-200 relative
-                                ${isCurrentSource
-                                  ? 'bg-green-500/10 dark:bg-green-500/20 border-green-500/30 border'
-                                  : 'hover:bg-gray-200/50 dark:hover:bg-white/10 hover:scale-[1.02] cursor-pointer'
-                                }`.trim()}
+                              onClick={() =>
+                                !isCurrentSource && handleSourceChange(source)
+                              }
+                              className={`flex items-center gap-3 px-3 py-3 rounded-lg transition-all select-none duration-200 ${
+                                isCurrentSource
+                                  ? 'bg-black/[0.04] dark:bg-white/[0.08] border border-[#E50914]/75'
+                                  : 'border border-transparent hover:bg-black/[0.03] dark:hover:bg-white/[0.05] cursor-pointer'
+                              }`}
                             >
-                              {/* 图标 */}
-                              <div className='w-12 h-12 bg-gray-200 dark:bg-gray-600 rounded-lg flex items-center justify-center flex-shrink-0'>
-                                <Radio className='w-6 h-6 text-gray-500' />
+                              <div className='w-10 h-10 bg-black/[0.05] dark:bg-[#222226] rounded-lg flex items-center justify-center flex-shrink-0'>
+                                <Radio
+                                  className={`w-4 h-4 ${
+                                    isCurrentSource
+                                      ? 'text-[#E50914]'
+                                      : 'text-gray-400 dark:text-white/45'
+                                  }`}
+                                />
                               </div>
-
-                              {/* 信息 */}
                               <div className='flex-1 min-w-0'>
-                                <div className='text-sm font-medium text-gray-900 dark:text-gray-100 truncate'>
+                                <div className='text-sm font-semibold text-gray-900 dark:text-white truncate'>
                                   {source.name}
                                 </div>
-                                <div className='text-xs text-gray-500 dark:text-gray-400 mt-1'>
-                                  {!source.channelNumber || source.channelNumber === 0 ? '-' : `${source.channelNumber} 个频道`}
+                                <div className='text-xs text-gray-500 dark:text-white/45 mt-0.5'>
+                                  {!source.channelNumber ||
+                                  source.channelNumber === 0
+                                    ? '-'
+                                    : `${source.channelNumber} 个频道`}
                                 </div>
                               </div>
-
-                              {/* 当前标识 */}
                               {isCurrentSource && (
-                                <div className='absolute top-2 right-2 w-2 h-2 bg-green-500 rounded-full'></div>
+                                <span className='w-2 h-2 bg-[#E50914] rounded-full flex-shrink-0' />
                               )}
                             </div>
                           );
                         })
                       ) : (
                         <div className='flex flex-col items-center justify-center py-12 text-center'>
-                          <div className='w-16 h-16 bg-gray-100 dark:bg-gray-800 rounded-full flex items-center justify-center mb-4'>
-                            <Radio className='w-8 h-8 text-gray-400 dark:text-gray-600' />
-                          </div>
-                          <p className='text-gray-500 dark:text-gray-400 font-medium'>
+                          <Radio className='w-7 h-7 text-gray-400 dark:text-white/30 mb-2' />
+                          <p className='text-xs text-gray-500 dark:text-white/50'>
                             暂无可用直播源
-                          </p>
-                          <p className='text-sm text-gray-400 dark:text-gray-500 mt-1'>
-                            请检查网络连接或联系管理员添加直播源
                           </p>
                         </div>
                       )}
@@ -1520,49 +1505,47 @@ function LivePageClient() {
                 )}
               </div>
             </div>
-          </div>
+          )}
         </div>
 
-        {/* 当前频道信息 */}
+        {/* 当前频道信息与 EPG */}
         {currentChannel && (
-          <div className='pt-4'>
-            <div className='flex flex-col lg:flex-row gap-4'>
-              {/* 频道图标+名称 - 在小屏幕上占100%，大屏幕占20% */}
-              <div className='w-full flex-shrink-0'>
-                <div className='flex items-center gap-4'>
-                  <div className='w-20 h-20 bg-gray-300 dark:bg-gray-700 rounded-lg flex items-center justify-center flex-shrink-0 overflow-hidden'>
-                    {currentChannel.logo ? (
-                      <img
-                        src={`/api/proxy/logo?url=${encodeURIComponent(currentChannel.logo)}&source=${currentSource?.key || ''}`}
-                        alt={currentChannel.name}
-                        className='w-full h-full rounded object-contain'
-                        loading="lazy"
-                      />
-                    ) : (
-                      <Tv className='w-10 h-10 text-gray-500' />
-                    )}
-                  </div>
-                  <div className='flex-1 min-w-0'>
-                    <div className='flex items-center gap-3'>
-                      <h3 className='text-lg font-semibold text-gray-900 dark:text-gray-100 truncate'>
-                        {currentChannel.name}
-                      </h3>
-                      <button
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          handleToggleFavorite();
-                        }}
-                        className='flex-shrink-0 hover:opacity-80 transition-opacity'
-                        title={favorited ? '取消收藏' : '收藏'}
-                      >
-                        <FavoriteIcon filled={favorited} />
-                      </button>
-                    </div>
-                    <p className='text-sm text-gray-500 dark:text-gray-400 truncate'>
-                      {currentSource?.name} {' > '} {currentChannel.group}
-                    </p>
-                  </div>
+          <div className='rounded-xl bg-white/80 dark:bg-[#18181b]/90 border border-black/[0.06] dark:border-white/[0.07] p-5'>
+            <div className='flex items-center gap-4'>
+              <div className='w-16 h-16 bg-black/[0.05] dark:bg-[#222226] rounded-xl flex items-center justify-center flex-shrink-0 overflow-hidden ring-1 ring-black/5 dark:ring-white/10'>
+                {currentChannel.logo ? (
+                  <img
+                    src={`/api/proxy/logo?url=${encodeURIComponent(
+                      currentChannel.logo
+                    )}&source=${currentSource?.key || ''}`}
+                    alt={currentChannel.name}
+                    className='w-full h-full rounded object-contain'
+                    loading='lazy'
+                  />
+                ) : (
+                  <Tv className='w-8 h-8 text-gray-400 dark:text-white/40' />
+                )}
+              </div>
+              <div className='flex-1 min-w-0'>
+                <div className='flex items-center gap-3'>
+                  <h3 className='text-lg font-bold text-gray-900 dark:text-white truncate'>
+                    {currentChannel.name}
+                  </h3>
+                  <button
+                    type='button'
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      handleToggleFavorite();
+                    }}
+                    className='flex-shrink-0 hover:scale-110 active:scale-95 transition-transform'
+                    title={favorited ? '取消收藏' : '收藏'}
+                  >
+                    <FavoriteIcon filled={favorited} />
+                  </button>
                 </div>
+                <p className='text-xs text-gray-500 dark:text-white/45 truncate mt-0.5'>
+                  {currentSource?.name} · {currentChannel.group}
+                </p>
               </div>
             </div>
 

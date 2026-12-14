@@ -45,20 +45,24 @@ function DoubanPageClient() {
   });
 
   const type = searchParams.get('type') || 'movie';
+  const urlPrimary = searchParams.get('primary') || '';
+  const urlSecondary = searchParams.get('secondary') || '';
 
   // 获取 runtimeConfig 中的自定义分类数据
   const [customCategories, setCustomCategories] = useState<
     Array<{ name: string; type: 'movie' | 'tv'; query: string }>
   >([]);
 
-  // 选择器状态 - 完全独立，不依赖URL参数
+  // 选择器状态（支持来自首页快捷探索胶囊的 primary/secondary 深链参数）
   const [primarySelection, setPrimarySelection] = useState<string>(() => {
+    if (urlPrimary) return urlPrimary;
     if (type === 'movie') return '热门';
     if (type === 'tv' || type === 'show') return '最近热门';
     if (type === 'anime') return '每日放送';
     return '';
   });
   const [secondarySelection, setSecondarySelection] = useState<string>(() => {
+    if (urlSecondary) return urlSecondary;
     if (type === 'movie') return '全部';
     if (type === 'tv') return 'tv';
     if (type === 'show') return 'show';
@@ -117,13 +121,13 @@ function DoubanPageClient() {
     return () => clearTimeout(timer);
   }, []); // 只在组件挂载时执行一次
 
-  // type变化时立即重置selectorsReady（最高优先级）
+  // type 或深链参数变化时立即重置 selectorsReady（最高优先级）
   useEffect(() => {
     setSelectorsReady(false);
     setLoading(true); // 立即显示loading状态
-  }, [type]);
+  }, [type, urlPrimary, urlSecondary]);
 
-  // 当type变化时重置选择器状态
+  // 当 type 或深链参数变化时重置选择器状态
   useEffect(() => {
     if (type === 'custom' && customCategories.length > 0) {
       // 自定义分类模式：优先选择 movie，如果没有 movie 则选择 tv
@@ -149,22 +153,22 @@ function DoubanPageClient() {
         }
       }
     } else {
-      // 原有逻辑
+      // 优先响应 URL 深链参数，否则使用默认分类
       if (type === 'movie') {
-        setPrimarySelection('热门');
-        setSecondarySelection('全部');
+        setPrimarySelection(urlPrimary || '热门');
+        setSecondarySelection(urlSecondary || '全部');
       } else if (type === 'tv') {
-        setPrimarySelection('最近热门');
-        setSecondarySelection('tv');
+        setPrimarySelection(urlPrimary || '最近热门');
+        setSecondarySelection(urlSecondary || 'tv');
       } else if (type === 'show') {
-        setPrimarySelection('最近热门');
-        setSecondarySelection('show');
+        setPrimarySelection(urlPrimary || '最近热门');
+        setSecondarySelection(urlSecondary || 'show');
       } else if (type === 'anime') {
-        setPrimarySelection('每日放送');
-        setSecondarySelection('全部');
+        setPrimarySelection(urlPrimary || '每日放送');
+        setSecondarySelection(urlSecondary || '全部');
       } else {
-        setPrimarySelection('');
-        setSecondarySelection('全部');
+        setPrimarySelection(urlPrimary || '');
+        setSecondarySelection(urlSecondary || '全部');
       }
     }
 
@@ -184,7 +188,7 @@ function DoubanPageClient() {
     }, 50);
 
     return () => clearTimeout(timer);
-  }, [type, customCategories]);
+  }, [type, urlPrimary, urlSecondary, customCategories]);
 
   // 生成骨架屏数据
   const skeletonData = Array.from({ length: 25 }, (_, index) => index);
@@ -216,7 +220,7 @@ function DoubanPageClient() {
         snapshot1.selectedWeekday === snapshot2.selectedWeekday &&
         snapshot1.currentPage === snapshot2.currentPage &&
         JSON.stringify(snapshot1.multiLevelSelection) ===
-        JSON.stringify(snapshot2.multiLevelSelection)
+          JSON.stringify(snapshot2.multiLevelSelection)
       );
     },
     []
@@ -688,12 +692,12 @@ function DoubanPageClient() {
     return type === 'movie'
       ? '电影'
       : type === 'tv'
-        ? '电视剧'
-        : type === 'anime'
-          ? '动漫'
-          : type === 'show'
-            ? '综艺'
-            : '自定义';
+      ? '电视剧'
+      : type === 'anime'
+      ? '动漫'
+      : type === 'show'
+      ? '综艺'
+      : '自定义';
   };
 
   const getPageDescription = () => {
@@ -759,12 +763,15 @@ function DoubanPageClient() {
         {/* 内容展示区域：大尺寸 5 列旗舰海报墙 */}
         <div className='mt-6 overflow-visible'>
           {/* 内容网格 */}
-          {loading || !selectorsReady
-            ? // 显示流光骨架屏
+          {loading || !selectorsReady ? (
+            // 显示流光骨架屏
             <div className='grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-5 gap-x-4 sm:gap-x-7 gap-y-8 sm:gap-y-12'>
-              {skeletonData.map((index) => <DoubanCardSkeleton key={index} />)}
+              {skeletonData.map((index) => (
+                <DoubanCardSkeleton key={index} />
+              ))}
             </div>
-            : // 显示实际数据（每行最多 5 张大海报，视觉呼吸感大幅提升）
+          ) : (
+            // 显示实际数据（每行最多 5 张大海报，视觉呼吸感大幅提升）
             <VirtualGrid
               items={doubanData}
               className='grid-cols-2 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-5 gap-x-4 sm:gap-x-7'
@@ -787,7 +794,7 @@ function DoubanPageClient() {
                 </div>
               )}
             />
-          }
+          )}
 
           {/* 加载更多指示器 */}
           {hasMore && !loading && (
@@ -804,7 +811,9 @@ function DoubanPageClient() {
               {isLoadingMore && (
                 <div className='flex items-center gap-2.5'>
                   <div className='animate-spin rounded-full h-5 w-5 border-2 border-white/15 border-t-[#E50914]'></div>
-                  <span className='text-sm text-gray-500 dark:text-white/60'>加载更多影片...</span>
+                  <span className='text-sm text-gray-500 dark:text-white/60'>
+                    加载更多影片...
+                  </span>
                 </div>
               )}
             </div>

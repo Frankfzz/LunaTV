@@ -1,7 +1,15 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 'use client';
 
-import { AlertCircle, AlertTriangle, CheckCircle, Download, FileCheck, Lock, Upload } from 'lucide-react';
+import {
+  AlertCircle,
+  AlertTriangle,
+  CheckCircle,
+  Download,
+  FileCheck,
+  Lock,
+  Upload,
+} from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 
@@ -32,7 +40,7 @@ const AlertModal = ({
   confirmText = '确定',
   onConfirm,
   showConfirm = false,
-  timer
+  timer,
 }: AlertModalProps) => {
   const [isVisible, setIsVisible] = useState(false);
 
@@ -55,60 +63,55 @@ const AlertModal = ({
   const getIcon = () => {
     switch (type) {
       case 'success':
-        return <CheckCircle className="w-12 h-12 text-green-500" />;
+        return <CheckCircle className='w-11 h-11 text-emerald-500' />;
       case 'error':
-        return <AlertCircle className="w-12 h-12 text-red-500" />;
+        return <AlertCircle className='w-11 h-11 text-[#E50914]' />;
       case 'warning':
-        return <AlertTriangle className="w-12 h-12 text-yellow-500" />;
+        return <AlertTriangle className='w-11 h-11 text-amber-400' />;
       default:
         return null;
     }
   };
 
-  const getBgColor = () => {
-    switch (type) {
-      case 'success':
-        return 'bg-green-50 dark:bg-green-900/20 border-green-200 dark:border-green-800';
-      case 'error':
-        return 'bg-red-50 dark:bg-red-900/20 border-red-200 dark:border-red-800';
-      case 'warning':
-        return 'bg-yellow-50 dark:bg-yellow-900/20 border-yellow-200 dark:border-yellow-800';
-      default:
-        return 'bg-blue-50 dark:bg-blue-900/20 border-blue-200 dark:border-blue-800';
-    }
-  };
-
   return createPortal(
-    <div className={`fixed inset-0 bg-black bg-opacity-50 z-50 flex items-center justify-center p-4 transition-opacity duration-200 ${isVisible ? 'opacity-100' : 'opacity-0'}`} onClick={onClose}>
-      <div className={`bg-white dark:bg-gray-800 rounded-lg shadow-xl max-w-md w-full border ${getBgColor()} transition-all duration-200 ${isVisible ? 'scale-100' : 'scale-95'}`} onClick={(e) => e.stopPropagation()}>
-        <div className="p-6 text-center">
-          <div className="flex justify-center mb-4">
-            {getIcon()}
-          </div>
+    <div
+      className={`fixed inset-0 bg-black/70 backdrop-blur-md z-50 flex items-center justify-center p-4 transition-opacity duration-200 ${
+        isVisible ? 'opacity-100' : 'opacity-0'
+      }`}
+      onClick={onClose}
+    >
+      <div
+        className={`bg-white dark:bg-[#18181b] rounded-2xl shadow-2xl max-w-md w-full border border-black/[0.08] dark:border-white/[0.09] transition-all duration-200 ${
+          isVisible ? 'scale-100' : 'scale-95'
+        }`}
+        onClick={(e) => e.stopPropagation()}
+      >
+        <div className='p-6 text-center'>
+          <div className='flex justify-center mb-4'>{getIcon()}</div>
 
-          <h3 className="text-lg font-semibold text-gray-900 dark:text-gray-100 mb-2">
+          <h3 className='text-lg font-bold text-gray-900 dark:text-white mb-2'>
             {title}
           </h3>
 
           {message && (
-            <p className="text-gray-600 dark:text-gray-400 mb-4">
+            <p className='text-sm text-gray-600 dark:text-white/60 mb-5 leading-relaxed'>
               {message}
             </p>
           )}
 
           {html && (
             <div
-              className="text-left text-gray-600 dark:text-gray-400 mb-4"
+              className='text-left text-sm text-gray-600 dark:text-white/70 mb-5'
               dangerouslySetInnerHTML={{ __html: html }}
             />
           )}
 
-          <div className="flex justify-center space-x-3">
+          <div className='flex justify-center space-x-3'>
             {showConfirm && onConfirm ? (
               <>
                 <button
                   onClick={onClose}
-                  className="px-4 py-2 text-sm font-medium text-gray-700 dark:text-gray-300 bg-gray-100 dark:bg-gray-700 hover:bg-gray-200 dark:hover:bg-gray-600 rounded-lg transition-colors"
+                  className='px-4 py-2 text-sm font-medium text-gray-700 dark:text-white/75 bg-black/5 dark:bg-white/[0.07] hover:bg-black/10 dark:hover:bg-white/[0.12] rounded-lg transition-colors'
                 >
                   取消
                 </button>
@@ -117,7 +120,7 @@ const AlertModal = ({
                     onConfirm();
                     onClose();
                   }}
-                  className="px-4 py-2 text-sm font-medium text-white bg-blue-600 hover:bg-blue-700 rounded-lg transition-colors"
+                  className='px-4 py-2 text-sm font-semibold text-white bg-[#E50914] hover:bg-[#f6121d] rounded-lg transition-colors'
                 >
                   {confirmText}
                 </button>
@@ -125,7 +128,7 @@ const AlertModal = ({
             ) : (
               <button
                 onClick={onClose}
-                className="px-4 py-2 text-sm font-medium text-white bg-blue-600 hover:bg-blue-700 rounded-lg transition-colors"
+                className='px-5 py-2 text-sm font-semibold text-white bg-[#E50914] hover:bg-[#f6121d] rounded-lg transition-colors'
               >
                 确定
               </button>
@@ -166,7 +169,7 @@ const DataMigration = ({ onRefreshConfig }: DataMigrationProps) => {
   };
 
   const hideAlert = () => {
-    setAlertModal(prev => ({ ...prev, isOpen: false }));
+    setAlertModal((prev) => ({ ...prev, isOpen: false }));
   };
 
   // 导出数据
@@ -290,7 +293,9 @@ const DataMigration = ({ onRefreshConfig }: DataMigrationProps) => {
           <div class="text-left">
             <p><strong>导入完成！</strong></p>
             <p class="mt-2">导入的用户数量: ${result.importedUsers}</p>
-            <p>备份时间: ${new Date(result.timestamp).toLocaleString('zh-CN')}</p>
+            <p>备份时间: ${new Date(result.timestamp).toLocaleString(
+              'zh-CN'
+            )}</p>
             <p>服务器版本: ${result.serverVersion || '未知版本'}</p>
             <p class="mt-3 text-orange-600">请刷新页面以查看最新数据。</p>
           </div>
@@ -327,54 +332,60 @@ const DataMigration = ({ onRefreshConfig }: DataMigrationProps) => {
 
   return (
     <>
-      <div className="max-w-6xl mx-auto space-y-6">
+      <div className='max-w-6xl mx-auto space-y-6'>
         {/* 简洁警告提示 */}
-        <div className="flex items-center gap-3 p-4 border border-amber-200 dark:border-amber-700 rounded-lg bg-amber-50/30 dark:bg-amber-900/5">
-          <AlertTriangle className="w-5 h-5 text-amber-600 dark:text-amber-400 flex-shrink-0" />
-          <p className="text-sm text-amber-800 dark:text-amber-200">
+        <div className='flex items-center gap-3 p-4 border border-amber-400/25 rounded-xl bg-amber-500/[0.07]'>
+          <AlertTriangle className='w-5 h-5 text-amber-500 dark:text-amber-400 flex-shrink-0' />
+          <p className='text-sm text-amber-800 dark:text-amber-200/90'>
             数据迁移操作请谨慎，确保已备份重要数据
           </p>
         </div>
 
         {/* 主要操作区域 - 响应式布局 */}
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <div className='grid grid-cols-1 lg:grid-cols-2 gap-6'>
           {/* 数据导出 */}
-          <div className="border border-gray-200 dark:border-gray-700 rounded-lg p-6 bg-white dark:bg-gray-800 hover:shadow-sm transition-shadow flex flex-col">
-            <div className="flex items-center gap-3 mb-6">
-              <div className="w-8 h-8 rounded-lg bg-blue-50 dark:bg-blue-900/20 flex items-center justify-center">
-                <Download className="w-4 h-4 text-blue-600 dark:text-blue-400" />
+          <div className='border border-black/[0.06] dark:border-white/[0.08] rounded-xl p-6 bg-white dark:bg-[#18181b] flex flex-col'>
+            <div className='flex items-center gap-3 mb-6'>
+              <div className='w-9 h-9 rounded-lg bg-black/[0.05] dark:bg-white/[0.07] flex items-center justify-center'>
+                <Download className='w-4 h-4 text-gray-700 dark:text-white/85' />
               </div>
               <div>
-                <h3 className="font-semibold text-gray-900 dark:text-gray-100">数据导出</h3>
-                <p className="text-sm text-gray-600 dark:text-gray-400">创建加密备份文件</p>
+                <h3 className='font-bold text-gray-900 dark:text-white'>
+                  数据导出
+                </h3>
+                <p className='text-xs text-gray-500 dark:text-white/50'>
+                  创建加密备份文件
+                </p>
               </div>
             </div>
 
-            <div className="flex-1 flex flex-col">
-              <div className="space-y-4">
+            <div className='flex-1 flex flex-col'>
+              <div className='space-y-4'>
                 {/* 密码输入 */}
                 <div>
-                  <label className="flex items-center gap-2 text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
-                    <Lock className="w-4 h-4" />
+                  <label className='flex items-center gap-2 text-sm font-medium text-gray-700 dark:text-white/80 mb-2'>
+                    <Lock className='w-4 h-4 text-gray-400 dark:text-white/45' />
                     加密密码
                   </label>
                   <input
-                    type="password"
+                    type='password'
                     value={exportPassword}
                     onChange={(e) => setExportPassword(e.target.value)}
-                    placeholder="设置强密码保护备份文件"
-                    className="w-full px-3 py-2.5 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-colors"
+                    placeholder='设置强密码保护备份文件'
+                    className='w-full px-3 py-2.5 border border-black/10 dark:border-white/10 rounded-lg bg-white dark:bg-[#222226] text-gray-900 dark:text-white placeholder-gray-400 dark:placeholder-white/35 focus:outline-none focus:ring-2 focus:ring-[#E50914] transition-colors'
                     disabled={isExporting}
                   />
-                  <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">
+                  <p className='text-xs text-gray-500 dark:text-white/45 mt-1.5'>
                     导入时需要使用相同密码
                   </p>
                 </div>
 
                 {/* 备份内容列表 */}
-                <div className="text-xs text-gray-600 dark:text-gray-400 space-y-1">
-                  <p className="font-medium text-gray-700 dark:text-gray-300 mb-2">备份内容：</p>
-                  <div className="grid grid-cols-2 gap-1">
+                <div className='text-xs text-gray-500 dark:text-white/50 space-y-1'>
+                  <p className='font-medium text-gray-700 dark:text-white/75 mb-2'>
+                    备份内容：
+                  </p>
+                  <div className='grid grid-cols-2 gap-1.5'>
                     <div>• 管理配置</div>
                     <div>• 用户数据</div>
                     <div>• 播放记录</div>
@@ -387,19 +398,20 @@ const DataMigration = ({ onRefreshConfig }: DataMigrationProps) => {
               <button
                 onClick={handleExport}
                 disabled={isExporting || !exportPassword.trim()}
-                className={`w-full px-4 py-2.5 rounded-lg font-medium transition-colors mt-10 ${isExporting || !exportPassword.trim()
-                  ? 'bg-gray-100 dark:bg-gray-700 cursor-not-allowed text-gray-500 dark:text-gray-400'
-                  : 'bg-blue-600 hover:bg-blue-700 text-white'
-                  }`}
+                className={`w-full px-4 py-2.5 rounded-lg font-semibold text-sm transition-colors mt-10 ${
+                  isExporting || !exportPassword.trim()
+                    ? 'bg-black/5 dark:bg-white/[0.06] cursor-not-allowed text-gray-400 dark:text-white/30'
+                    : 'bg-white text-black hover:bg-white/90 dark:bg-white dark:text-black dark:hover:bg-white/90 shadow-md'
+                }`}
               >
                 {isExporting ? (
-                  <div className="flex items-center justify-center gap-2">
-                    <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin"></div>
+                  <div className='flex items-center justify-center gap-2'>
+                    <div className='w-4 h-4 border-2 border-current border-t-transparent rounded-full animate-spin' />
                     导出中...
                   </div>
                 ) : (
-                  <div className="flex items-center justify-center gap-2">
-                    <Download className="w-4 h-4" />
+                  <div className='flex items-center justify-center gap-2'>
+                    <Download className='w-4 h-4' />
                     导出数据
                   </div>
                 )}
@@ -408,52 +420,57 @@ const DataMigration = ({ onRefreshConfig }: DataMigrationProps) => {
           </div>
 
           {/* 数据导入 */}
-          <div className="border border-gray-200 dark:border-gray-700 rounded-lg p-6 bg-white dark:bg-gray-800 hover:shadow-sm transition-shadow flex flex-col">
-            <div className="flex items-center gap-3 mb-6">
-              <div className="w-8 h-8 rounded-lg bg-red-50 dark:bg-red-900/20 flex items-center justify-center">
-                <Upload className="w-4 h-4 text-red-600 dark:text-red-400" />
+          <div className='border border-black/[0.06] dark:border-white/[0.08] rounded-xl p-6 bg-white dark:bg-[#18181b] flex flex-col'>
+            <div className='flex items-center gap-3 mb-6'>
+              <div className='w-9 h-9 rounded-lg bg-[#E50914]/12 flex items-center justify-center'>
+                <Upload className='w-4 h-4 text-[#E50914]' />
               </div>
               <div>
-                <h3 className="font-semibold text-gray-900 dark:text-gray-100">数据导入</h3>
-                <p className="text-sm text-red-600 dark:text-red-400">⚠️ 将清空现有数据</p>
+                <h3 className='font-bold text-gray-900 dark:text-white'>
+                  数据导入
+                </h3>
+                <p className='text-xs text-[#E50914]'>
+                  导入将覆盖并清空现有数据
+                </p>
               </div>
             </div>
 
-            <div className="flex-1 flex flex-col">
-              <div className="space-y-4">
+            <div className='flex-1 flex flex-col'>
+              <div className='space-y-4'>
                 {/* 文件选择 */}
                 <div>
-                  <label className="flex items-center gap-2 text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
-                    <FileCheck className="w-4 h-4" />
+                  <label className='flex items-center gap-2 text-sm font-medium text-gray-700 dark:text-white/80 mb-2'>
+                    <FileCheck className='w-4 h-4 text-gray-400 dark:text-white/45' />
                     备份文件
                     {selectedFile && (
-                      <span className="ml-auto text-xs text-green-600 dark:text-green-400 font-normal">
-                        {selectedFile.name} ({(selectedFile.size / 1024).toFixed(1)} KB)
+                      <span className='ml-auto text-xs text-emerald-500 font-normal'>
+                        {selectedFile.name} (
+                        {(selectedFile.size / 1024).toFixed(1)} KB)
                       </span>
                     )}
                   </label>
                   <input
                     ref={fileInputRef}
-                    type="file"
-                    accept=".dat"
+                    type='file'
+                    accept='.dat'
                     onChange={handleFileSelect}
-                    className="w-full px-3 py-2.5 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100 focus:ring-2 focus:ring-red-500 focus:border-red-500 file:mr-3 file:py-1.5 file:px-3 file:rounded file:border-0 file:text-sm file:font-medium file:bg-gray-50 dark:file:bg-gray-600 file:text-gray-700 dark:file:text-gray-300 hover:file:bg-gray-100 dark:hover:file:bg-gray-500 transition-colors"
+                    className='w-full px-3 py-2 border border-black/10 dark:border-white/10 rounded-lg bg-white dark:bg-[#222226] text-gray-900 dark:text-white text-sm focus:outline-none focus:ring-2 focus:ring-[#E50914] file:mr-3 file:py-1.5 file:px-3 file:rounded-md file:border-0 file:text-xs file:font-semibold file:bg-black/5 dark:file:bg-white/10 file:text-gray-700 dark:file:text-white/85 hover:file:bg-black/10 dark:hover:file:bg-white/15 transition-colors'
                     disabled={isImporting}
                   />
                 </div>
 
                 {/* 密码输入 */}
                 <div>
-                  <label className="flex items-center gap-2 text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
-                    <Lock className="w-4 h-4" />
+                  <label className='flex items-center gap-2 text-sm font-medium text-gray-700 dark:text-white/80 mb-2'>
+                    <Lock className='w-4 h-4 text-gray-400 dark:text-white/45' />
                     解密密码
                   </label>
                   <input
-                    type="password"
+                    type='password'
                     value={importPassword}
                     onChange={(e) => setImportPassword(e.target.value)}
-                    placeholder="输入导出时的加密密码"
-                    className="w-full px-3 py-2.5 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100 focus:ring-2 focus:ring-red-500 focus:border-red-500 transition-colors"
+                    placeholder='输入导出时的加密密码'
+                    className='w-full px-3 py-2.5 border border-black/10 dark:border-white/10 rounded-lg bg-white dark:bg-[#222226] text-gray-900 dark:text-white placeholder-gray-400 dark:placeholder-white/35 focus:outline-none focus:ring-2 focus:ring-[#E50914] transition-colors'
                     disabled={isImporting}
                   />
                 </div>
@@ -462,20 +479,23 @@ const DataMigration = ({ onRefreshConfig }: DataMigrationProps) => {
               {/* 导入按钮 */}
               <button
                 onClick={handleImport}
-                disabled={isImporting || !selectedFile || !importPassword.trim()}
-                className={`w-full px-4 py-2.5 rounded-lg font-medium transition-colors mt-10 ${isImporting || !selectedFile || !importPassword.trim()
-                  ? 'bg-gray-100 dark:bg-gray-700 cursor-not-allowed text-gray-500 dark:text-gray-400'
-                  : 'bg-red-600 hover:bg-red-700 text-white'
-                  }`}
+                disabled={
+                  isImporting || !selectedFile || !importPassword.trim()
+                }
+                className={`w-full px-4 py-2.5 rounded-lg font-semibold text-sm transition-colors mt-10 ${
+                  isImporting || !selectedFile || !importPassword.trim()
+                    ? 'bg-black/5 dark:bg-white/[0.06] cursor-not-allowed text-gray-400 dark:text-white/30'
+                    : 'bg-[#E50914] hover:bg-[#f6121d] text-white shadow-md'
+                }`}
               >
                 {isImporting ? (
-                  <div className="flex items-center justify-center gap-2">
-                    <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin"></div>
+                  <div className='flex items-center justify-center gap-2'>
+                    <div className='w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin' />
                     导入中...
                   </div>
                 ) : (
-                  <div className="flex items-center justify-center gap-2">
-                    <Upload className="w-4 h-4" />
+                  <div className='flex items-center justify-center gap-2'>
+                    <Upload className='w-4 h-4' />
                     导入数据
                   </div>
                 )}

@@ -1,6 +1,7 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { AlertCircle, X } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
 
 interface ErrorInfo {
   id: string;
@@ -12,9 +13,9 @@ export function GlobalErrorIndicator() {
   const [currentError, setCurrentError] = useState<ErrorInfo | null>(null);
   const [isVisible, setIsVisible] = useState(false);
   const [isReplacing, setIsReplacing] = useState(false);
+  const autoHideTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
-    // 监听自定义错误事件
     const handleError = (event: CustomEvent) => {
       const { message } = event.detail;
       const newError: ErrorInfo = {
@@ -23,32 +24,35 @@ export function GlobalErrorIndicator() {
         timestamp: Date.now(),
       };
 
-      // 如果已有错误，开始替换动画
       if (currentError) {
         setCurrentError(newError);
         setIsReplacing(true);
-
-        // 动画完成后恢复正常
         setTimeout(() => {
           setIsReplacing(false);
         }, 200);
       } else {
-        // 第一次显示错误
         setCurrentError(newError);
       }
 
       setIsVisible(true);
+
+      if (autoHideTimerRef.current) clearTimeout(autoHideTimerRef.current);
+      autoHideTimerRef.current = setTimeout(() => {
+        setIsVisible(false);
+        setCurrentError(null);
+      }, 5000);
     };
 
-    // 监听错误事件
     window.addEventListener('globalError', handleError as EventListener);
 
     return () => {
       window.removeEventListener('globalError', handleError as EventListener);
+      if (autoHideTimerRef.current) clearTimeout(autoHideTimerRef.current);
     };
   }, [currentError]);
 
   const handleClose = () => {
+    if (autoHideTimerRef.current) clearTimeout(autoHideTimerRef.current);
     setIsVisible(false);
     setCurrentError(null);
     setIsReplacing(false);
@@ -59,41 +63,29 @@ export function GlobalErrorIndicator() {
   }
 
   return (
-    <div className='fixed top-4 right-4 z-[2000]'>
-      {/* 错误卡片 */}
+    <div className='fixed top-20 right-4 sm:right-6 z-[2000]'>
       <div
-        className={`bg-red-500 text-white px-4 py-3 rounded-lg shadow-lg flex items-center justify-between min-w-[300px] max-w-[400px] transition-all duration-300 ${
-          isReplacing ? 'scale-105 bg-red-400' : 'scale-100 bg-red-500'
-        } animate-fade-in`}
+        className={`bg-[#18181b]/95 backdrop-blur-2xl text-white px-4 py-3 rounded-xl shadow-[0_16px_48px_rgba(0,0,0,0.75)] border border-[#E50914]/35 flex items-center gap-3 min-w-[260px] max-w-[380px] transition-all duration-300 ${
+          isReplacing ? 'scale-[1.02]' : 'scale-100'
+        } animate-cinema-fade`}
       >
-        <span className='text-sm font-medium flex-1 mr-3'>
+        <AlertCircle className='w-4 h-4 text-[#E50914] flex-shrink-0' />
+        <span className='text-xs sm:text-sm font-medium text-white/90 flex-1'>
           {currentError.message}
         </span>
         <button
+          type='button'
           onClick={handleClose}
-          className='text-white hover:text-red-100 transition-colors flex-shrink-0'
-          aria-label='关闭错误提示'
+          className='w-6 h-6 rounded-full flex items-center justify-center text-white/45 hover:text-white hover:bg-white/10 transition-colors flex-shrink-0'
+          aria-label='关闭提示'
         >
-          <svg
-            className='w-5 h-5'
-            fill='none'
-            stroke='currentColor'
-            viewBox='0 0 24 24'
-          >
-            <path
-              strokeLinecap='round'
-              strokeLinejoin='round'
-              strokeWidth={2}
-              d='M6 18L18 6M6 6l12 12'
-            />
-          </svg>
+          <X className='w-3.5 h-3.5' />
         </button>
       </div>
     </div>
   );
 }
 
-// 全局错误触发函数
 export function triggerGlobalError(message: string) {
   if (typeof window !== 'undefined') {
     window.dispatchEvent(

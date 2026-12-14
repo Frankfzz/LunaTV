@@ -22,6 +22,7 @@ import {
 import { getDoubanCategories } from '@/lib/douban.client';
 import { DoubanItem } from '@/lib/types';
 
+import CinemaFooter from '@/components/CinemaFooter';
 import ContinueWatching from '@/components/ContinueWatching';
 import HeroBanner from '@/components/HeroBanner';
 import PageLayout from '@/components/PageLayout';
@@ -39,6 +40,7 @@ function HomeClient() {
     setActiveTab(urlTab);
   }, [urlTab]);
   const [hotMovies, setHotMovies] = useState<DoubanItem[]>([]);
+  const [topRatedMovies, setTopRatedMovies] = useState<DoubanItem[]>([]);
   const [hotTvShows, setHotTvShows] = useState<DoubanItem[]>([]);
   const [hotVarietyShows, setHotVarietyShows] = useState<DoubanItem[]>([]);
   const [bangumiCalendarData, setBangumiCalendarData] = useState<
@@ -81,24 +83,43 @@ function HomeClient() {
       try {
         setLoading(true);
 
-        // 并行获取热门电影、热门剧集、热门综艺和番剧日历
+        // 并行获取热门电影、豆瓣高分电影、热门剧集、热门综艺和番剧日历
         // 使用 allSettled 避免单个请求失败导致全部数据为空
-        const [moviesRes, tvShowsRes, varietyShowsRes, bangumiRes] =
-          await Promise.allSettled([
-            getDoubanCategories({
-              kind: 'movie',
-              category: '热门',
-              type: '全部',
-            }),
-            getDoubanCategories({ kind: 'tv', category: 'tv', type: 'tv' }),
-            getDoubanCategories({ kind: 'tv', category: 'show', type: 'show' }),
-            GetBangumiCalendarData(),
-          ]);
+        const [
+          moviesRes,
+          topRatedRes,
+          tvShowsRes,
+          varietyShowsRes,
+          bangumiRes,
+        ] = await Promise.allSettled([
+          getDoubanCategories({
+            kind: 'movie',
+            category: '热门',
+            type: '全部',
+          }),
+          getDoubanCategories({
+            kind: 'movie',
+            category: '豆瓣高分',
+            type: '全部',
+          }),
+          getDoubanCategories({ kind: 'tv', category: 'tv', type: 'tv' }),
+          getDoubanCategories({ kind: 'tv', category: 'show', type: 'show' }),
+          GetBangumiCalendarData(),
+        ]);
 
         if (moviesRes.status === 'fulfilled' && moviesRes.value.code === 200) {
           setHotMovies(moviesRes.value.list);
         } else if (moviesRes.status === 'rejected') {
           console.error('获取热门电影失败:', moviesRes.reason);
+        }
+
+        if (
+          topRatedRes.status === 'fulfilled' &&
+          topRatedRes.value.code === 200
+        ) {
+          setTopRatedMovies(topRatedRes.value.list);
+        } else if (topRatedRes.status === 'rejected') {
+          console.error('获取豆瓣高分电影失败:', topRatedRes.reason);
         }
 
         if (
@@ -251,6 +272,57 @@ function HomeClient() {
           ) : (
             // 首页视图
             <>
+              {/* Hero 下方极简分类直达胶囊条 */}
+              <div className='mb-8 flex items-center gap-2 overflow-x-auto scrollbar-hide py-1'>
+                {[
+                  {
+                    label: '豆瓣高分',
+                    href: '/douban?type=movie&primary=豆瓣高分',
+                  },
+                  {
+                    label: '最新热映',
+                    href: '/douban?type=movie&primary=最新',
+                  },
+                  {
+                    label: '华语佳片',
+                    href: '/douban?type=movie&primary=热门&secondary=华语',
+                  },
+                  {
+                    label: '欧美大片',
+                    href: '/douban?type=movie&primary=热门&secondary=欧美',
+                  },
+                  {
+                    label: '冷门佳片',
+                    href: '/douban?type=movie&primary=冷门佳片',
+                  },
+                  {
+                    label: '美剧热播',
+                    href: '/douban?type=tv&primary=最近热门&secondary=tv_american',
+                  },
+                  {
+                    label: '高分韩剧',
+                    href: '/douban?type=tv&primary=最近热门&secondary=tv_korean',
+                  },
+                  {
+                    label: '国产热剧',
+                    href: '/douban?type=tv&primary=最近热门&secondary=tv_domestic',
+                  },
+                  {
+                    label: '口碑纪录片',
+                    href: '/douban?type=tv&primary=最近热门&secondary=tv_documentary',
+                  },
+                  { label: '新番放送', href: '/douban?type=anime' },
+                ].map((chip) => (
+                  <Link
+                    key={chip.label}
+                    href={chip.href}
+                    className='flex-shrink-0 px-3.5 py-1.5 rounded-full text-xs font-medium bg-white/85 dark:bg-[#18181b]/90 hover:bg-white dark:hover:bg-[#242429] text-gray-700 dark:text-white/80 hover:text-[#E50914] dark:hover:text-white border border-black/[0.07] dark:border-white/[0.08] hover:border-[#E50914]/45 backdrop-blur-xl transition-all duration-200 shadow-sm'
+                  >
+                    {chip.label}
+                  </Link>
+                ))}
+              </div>
+
               {/* 继续观看 */}
               <ContinueWatching />
 
@@ -311,6 +383,66 @@ function HomeClient() {
                       ))}
                 </ScrollableRow>
               </section>
+
+              {/* 豆瓣高分口碑榜 */}
+              {(loading || topRatedMovies.length > 0) && (
+                <section className='mb-10'>
+                  <ScrollableRow
+                    headerLeft={
+                      <div className='flex items-center gap-2.5'>
+                        <span className='w-1 h-5 rounded-full bg-[#E50914]' />
+                        <h2 className='text-lg sm:text-xl font-bold tracking-tight text-gray-900 dark:text-white'>
+                          豆瓣高分口碑榜
+                        </h2>
+                      </div>
+                    }
+                    headerRight={
+                      <Link
+                        href='/douban?type=movie&primary=豆瓣高分'
+                        className='group/more flex items-center text-xs sm:text-sm font-medium text-gray-500 hover:text-[#E50914] dark:text-[#a3a3a3] dark:hover:text-white transition-colors'
+                      >
+                        探索全部
+                        <ChevronRight className='w-4 h-4 ml-0.5 transition-transform group-hover/more:translate-x-0.5' />
+                      </Link>
+                    }
+                  >
+                    {loading
+                      ? Array.from({ length: 6 }).map((_, index) => (
+                          <div
+                            key={index}
+                            className='min-w-[136px] w-[136px] sm:min-w-[215px] sm:w-[215px] lg:min-w-[240px] lg:w-[240px] flex-shrink-0'
+                          >
+                            <div className='relative aspect-[2/3] w-full overflow-hidden rounded-md cinema-shimmer' />
+                            <div className='mt-2 h-3.5 w-3/4 rounded cinema-shimmer' />
+                          </div>
+                        ))
+                      : topRatedMovies.map((movie, index) => (
+                          <div
+                            key={movie.id + '-' + index}
+                            className='min-w-[136px] w-[136px] sm:min-w-[215px] sm:w-[215px] lg:min-w-[240px] lg:w-[240px] flex-shrink-0'
+                          >
+                            <VideoCard
+                              from='douban'
+                              title={he.decode(movie.title || '')}
+                              poster={movie.poster}
+                              douban_id={Number(movie.id)}
+                              rate={movie.rate}
+                              year={movie.year}
+                              type='movie'
+                            />
+                          </div>
+                        ))}
+                  </ScrollableRow>
+                </section>
+              )}
+
+              {/* 网飞招牌 TOP 10 剧集榜单 */}
+              <Top10Row
+                title='今日热播剧集榜'
+                items={hotTvShows}
+                type='tv'
+                loading={loading}
+              />
 
               {/* 热门剧集 */}
               <section className='mb-10'>
@@ -490,6 +622,7 @@ function HomeClient() {
               </section>
             </>
           )}
+          <CinemaFooter />
         </div>
       </div>
       {announcement && showAnnouncement && (

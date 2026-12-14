@@ -17,10 +17,10 @@ export function ThemeToggle() {
     if (!meta) {
       const meta = document.createElement('meta');
       meta.name = 'theme-color';
-      meta.content = theme === 'dark' ? '#0c111c' : '#f9fbfe';
+      meta.content = theme === 'dark' ? '#141414' : '#f5f5f5';
       document.head.appendChild(meta);
     } else {
-      meta.setAttribute('content', theme === 'dark' ? '#0c111c' : '#f9fbfe');
+      meta.setAttribute('content', theme === 'dark' ? '#141414' : '#f5f5f5');
     }
   };
 
@@ -56,9 +56,10 @@ export function ThemeToggle() {
 
   return (
     <button
+      type='button'
       onClick={toggleTheme}
-      className='w-10 h-10 p-2 rounded-full flex items-center justify-center text-gray-600 hover:bg-gray-200/50 dark:text-gray-300 dark:hover:bg-gray-700/50 transition-colors'
-      aria-label='Toggle theme'
+      className='w-9 h-9 p-2 rounded-full flex items-center justify-center text-gray-600 hover:bg-black/5 dark:text-white/75 dark:hover:text-white dark:hover:bg-white/10 transition-colors'
+      aria-label='切换明暗主题'
     >
       {resolvedTheme === 'dark' ? (
         <Sun className='w-full h-full' />
