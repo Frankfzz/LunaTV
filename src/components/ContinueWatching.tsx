@@ -22,22 +22,51 @@ interface ContinueWatchingProps {
   className?: string;
 }
 
+type DedupedPlayRecord = PlayRecord & {
+  key: string;
+  allKeys: string[];
+};
+
+function formatRemaining(playTime: number, totalTime: number): string {
+  if (!totalTime || totalTime <= 0 || !playTime || playTime <= 0) return '';
+  const remainingSec = Math.max(0, totalTime - playTime);
+  if (remainingSec < 60) return '即将看完';
+  const mins = Math.ceil(remainingSec / 60);
+  if (mins < 60) return `剩余 ${mins} 分钟`;
+  const hrs = Math.floor(mins / 60);
+  const remMins = mins % 60;
+  return remMins > 0 ? `剩余 ${hrs} 小时 ${remMins} 分` : `剩余 ${hrs} 小时`;
+}
+
 export default function ContinueWatching({ className }: ContinueWatchingProps) {
   const router = useRouter();
-  const [playRecords, setPlayRecords] = useState<
-    (PlayRecord & { key: string })[]
-  >([]);
+  const [playRecords, setPlayRecords] = useState<DedupedPlayRecord[]>([]);
   const [loading, setLoading] = useState(true);
 
   const updatePlayRecords = (allRecords: Record<string, PlayRecord>) => {
-    const recordsArray = Object.entries(allRecords).map(([key, record]) => ({
-      ...record,
-      key,
-    }));
-    const sortedRecords = recordsArray.sort(
-      (a, b) => b.save_time - a.save_time
-    );
-    setPlayRecords(sortedRecords);
+    const sorted = Object.entries(allRecords)
+      .map(([key, record]) => ({
+        ...record,
+        key,
+      }))
+      .sort((a, b) => b.save_time - a.save_time);
+
+    // 按片名智能合并不同片源产生的重复观看卡片，始终保留最新播放的一条
+    const byTitle = new Map<string, DedupedPlayRecord>();
+    for (const rec of sorted) {
+      const normalized = he
+        .decode(rec.title || '')
+        .trim()
+        .toLowerCase();
+      const existing = byTitle.get(normalized);
+      if (!existing) {
+        byTitle.set(normalized, { ...rec, allKeys: [rec.key] });
+      } else {
+        existing.allKeys.push(rec.key);
+      }
+    }
+
+    setPlayRecords(Array.from(byTitle.values()));
   };
 
   useEffect(() => {
@@ -72,7 +101,10 @@ export default function ContinueWatching({ className }: ContinueWatchingProps) {
 
   const getProgress = (record: PlayRecord) => {
     if (!record.total_time || record.total_time === 0) return 0;
-    return Math.min(100, Math.max(2, (record.play_time / record.total_time) * 100));
+    return Math.min(
+      100,
+      Math.max(2, (record.play_time / record.total_time) * 100)
+    );
   };
 
   const parseKey = (key: string) => {
@@ -83,7 +115,7 @@ export default function ContinueWatching({ className }: ContinueWatchingProps) {
     };
   };
 
-  const handleOpen = (record: PlayRecord & { key: string }) => {
+  const handleOpen = (record: DedupedPlayRecord) => {
     const { source, id } = parseKey(record.key);
     const params = new URLSearchParams({
       source,
@@ -98,17 +130,22 @@ export default function ContinueWatching({ className }: ContinueWatchingProps) {
 
   const handleDelete = async (
     e: React.MouseEvent,
-    record: PlayRecord & { key: string }
+    record: DedupedPlayRecord
   ) => {
     e.stopPropagation();
-    const { source, id } = parseKey(record.key);
-    await deletePlayRecord(source, id);
+    // 同步移除该影片在不同片源下的旧历史记录，避免删完又弹出重复项
+    await Promise.allSettled(
+      record.allKeys.map((k) => {
+        const { source, id } = parseKey(k);
+        return deletePlayRecord(source, id);
+      })
+    );
     setPlayRecords((prev) => prev.filter((r) => r.key !== record.key));
   };
 
   return (
     <section className={`mb-10 ${className || ''}`}>
-      {/* Apple TV+ / Infuse 风格分层宽屏继续观看卡：左侧完整清晰海报 + 右侧排版，永不裁脸不模糊 */}
+      {/* Apple TV+ / Infuse 风格分层宽屏继续观看卡：智能去重 + 剩余时长 + 永不裁脸 */}
       <ScrollableRow
         headerLeft={
           <div className='flex items-center gap-2.5'>
@@ -121,6 +158,7 @@ export default function ContinueWatching({ className }: ContinueWatchingProps) {
         headerRight={
           !loading && playRecords.length > 0 ? (
             <button
+              type='button'
               className='text-xs sm:text-sm text-gray-500 hover:text-[#E50914] dark:text-white/50 dark:hover:text-white transition-colors'
               onClick={async () => {
                 await clearAllPlayRecords();
@@ -141,6 +179,10 @@ export default function ContinueWatching({ className }: ContinueWatchingProps) {
             ))
           : playRecords.map((record) => {
               const progress = getProgress(record);
+              const remainingLabel = formatRemaining(
+                record.play_time,
+                record.total_time
+              );
               const posterUrl = processImageUrl(
                 upgradeDoubanImageToHD(record.cover)
               );
@@ -188,13 +230,17 @@ export default function ContinueWatching({ className }: ContinueWatchingProps) {
                             <span className='px-1.5 py-0.5 rounded bg-white/12 text-white/90 text-[11px] font-semibold'>
                               第 {record.index} / {record.total_episodes} 集
                             </span>
+                          ) : remainingLabel ? (
+                            <span className='px-1.5 py-0.5 rounded bg-white/10 text-white/80 text-[11px] font-medium'>
+                              {remainingLabel}
+                            </span>
                           ) : (
                             <span className='px-1.5 py-0.5 rounded bg-white/10 text-white/75 text-[11px] font-medium'>
                               已看 {Math.round(progress)}%
                             </span>
                           )}
                           {record.source_name && (
-                            <span className='text-[11px] text-white/50 truncate max-w-[90px]'>
+                            <span className='text-[11px] text-white/45 truncate max-w-[90px]'>
                               {record.source_name}
                             </span>
                           )}
@@ -202,10 +248,12 @@ export default function ContinueWatching({ className }: ContinueWatchingProps) {
                       </div>
 
                       <div className='flex items-center justify-between'>
-                        <span className='text-[11px] font-medium text-white/45 group-hover:text-white/80 transition-colors'>
-                          点击继续播放
+                        <span className='text-[11px] font-medium text-white/50 group-hover:text-white/85 transition-colors truncate pr-2'>
+                          {record.total_episodes > 1 && remainingLabel
+                            ? remainingLabel
+                            : '点击继续播放'}
                         </span>
-                        <div className='w-8 h-8 rounded-full bg-white/90 group-hover:bg-[#E50914] text-black group-hover:text-white flex items-center justify-center shadow-lg transition-all duration-300 group-hover:scale-110'>
+                        <div className='w-8 h-8 rounded-full bg-white/90 group-hover:bg-[#E50914] text-black group-hover:text-white flex items-center justify-center shadow-lg flex-shrink-0 transition-all duration-300 group-hover:scale-110'>
                           <Play className='w-3.5 h-3.5 fill-current ml-0.5' />
                         </div>
                       </div>
@@ -214,6 +262,7 @@ export default function ContinueWatching({ className }: ContinueWatchingProps) {
 
                   {/* 右上角移除按钮 */}
                   <button
+                    type='button'
                     onClick={(e) => handleDelete(e, record)}
                     title='移除观看记录'
                     className='opacity-0 group-hover:opacity-100 absolute top-2.5 right-2.5 z-20 w-7 h-7 rounded-full bg-black/60 hover:bg-[#E50914] text-white/80 hover:text-white flex items-center justify-center transition-all border border-white/15 backdrop-blur-md'

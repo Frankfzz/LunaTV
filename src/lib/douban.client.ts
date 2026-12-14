@@ -69,8 +69,8 @@ async function fetchWithTimeout(
     proxyUrl === 'https://cors-anywhere.com/'
       ? `${proxyUrl}${url}`
       : proxyUrl
-        ? `${proxyUrl}${encodeURIComponent(url)}`
-        : url;
+      ? `${proxyUrl}${encodeURIComponent(url)}`
+      : url;
 
   const fetchOptions: RequestInit = {
     signal: controller.signal,
@@ -94,12 +94,12 @@ async function fetchWithTimeout(
 
 function getDoubanProxyConfig(): {
   proxyType:
-  | 'direct'
-  | 'cors-proxy-zwei'
-  | 'cmliussss-cdn-tencent'
-  | 'cmliussss-cdn-ali'
-  | 'cors-anywhere'
-  | 'custom';
+    | 'direct'
+    | 'cors-proxy-zwei'
+    | 'cmliussss-cdn-tencent'
+    | 'cmliussss-cdn-ali'
+    | 'cors-anywhere'
+    | 'custom';
   proxyUrl: string;
 } {
   const doubanProxyType =
@@ -147,8 +147,8 @@ export async function fetchDoubanCategories(
   const target = useTencentCDN
     ? `https://m.douban.cmliussss.net/rexxar/api/v2/subject/recent_hot/${kind}?start=${pageStart}&limit=${pageLimit}&category=${category}&type=${type}`
     : useAliCDN
-      ? `https://m.douban.cmliussss.com/rexxar/api/v2/subject/recent_hot/${kind}?start=${pageStart}&limit=${pageLimit}&category=${category}&type=${type}`
-      : `https://m.douban.com/rexxar/api/v2/subject/recent_hot/${kind}?start=${pageStart}&limit=${pageLimit}&category=${category}&type=${type}`;
+    ? `https://m.douban.cmliussss.com/rexxar/api/v2/subject/recent_hot/${kind}?start=${pageStart}&limit=${pageLimit}&category=${category}&type=${type}`
+    : `https://m.douban.com/rexxar/api/v2/subject/recent_hot/${kind}?start=${pageStart}&limit=${pageLimit}&category=${category}&type=${type}`;
 
   try {
     const response = await fetchWithTimeout(
@@ -280,8 +280,8 @@ export async function fetchDoubanList(
   const target = useTencentCDN
     ? `https://movie.douban.cmliussss.net/j/search_subjects?type=${type}&tag=${tag}&sort=recommend&page_limit=${pageLimit}&page_start=${pageStart}`
     : useAliCDN
-      ? `https://movie.douban.cmliussss.com/j/search_subjects?type=${type}&tag=${tag}&sort=recommend&page_limit=${pageLimit}&page_start=${pageStart}`
-      : `https://movie.douban.com/j/search_subjects?type=${type}&tag=${tag}&sort=recommend&page_limit=${pageLimit}&page_start=${pageStart}`;
+    ? `https://movie.douban.cmliussss.com/j/search_subjects?type=${type}&tag=${tag}&sort=recommend&page_limit=${pageLimit}&page_start=${pageStart}`
+    : `https://movie.douban.com/j/search_subjects?type=${type}&tag=${tag}&sort=recommend&page_limit=${pageLimit}&page_start=${pageStart}`;
 
   try {
     const response = await fetchWithTimeout(
@@ -433,8 +433,8 @@ async function fetchDoubanRecommends(
   const baseUrl = useTencentCDN
     ? `https://m.douban.cmliussss.net/rexxar/api/v2/${kind}/recommend`
     : useAliCDN
-      ? `https://m.douban.cmliussss.com/rexxar/api/v2/${kind}/recommend`
-      : `https://m.douban.com/rexxar/api/v2/${kind}/recommend`;
+    ? `https://m.douban.cmliussss.com/rexxar/api/v2/${kind}/recommend`
+    : `https://m.douban.com/rexxar/api/v2/${kind}/recommend`;
   const reqParams = new URLSearchParams();
   reqParams.append('refresh', '0');
   reqParams.append('start', pageStart.toString());
@@ -528,15 +528,14 @@ export async function getDoubanBackdrop(
     // 优先挑选横向宽屏高清剧照（宽高比 >= 1.35 且宽度 >= 900）
     const landscape = photos
       .map((p) => p.image?.large)
-      .filter(
-        (img): img is { url: string; width: number; height: number } =>
-          Boolean(
-            img?.url &&
-              img.width &&
-              img.height &&
-              img.width > img.height &&
-              img.width / img.height >= 1.3
-          )
+      .filter((img): img is { url: string; width: number; height: number } =>
+        Boolean(
+          img?.url &&
+            img.width &&
+            img.height &&
+            img.width > img.height &&
+            img.width / img.height >= 1.3
+        )
       )
       .sort((a, b) => b.width - a.width);
 
@@ -547,5 +546,192 @@ export async function getDoubanBackdrop(
     return bestUrl;
   } catch {
     return null;
+  }
+}
+
+export interface DoubanSubjectDetail {
+  id: string;
+  kind: 'movie' | 'tv';
+  title: string;
+  originalTitle?: string;
+  year?: string;
+  rate?: string;
+  ratingCount?: number;
+  genres: string[];
+  countries: string[];
+  durations: string[];
+  episodesCount?: number;
+  pubdate?: string;
+  intro?: string;
+  directors: string[];
+  actors: string[];
+  poster?: string;
+}
+
+function buildRexxarTarget(path: string): { target: string; useProxy: string } {
+  const { proxyType, proxyUrl } = getDoubanProxyConfig();
+  if (proxyType === 'cmliussss-cdn-ali') {
+    return { target: `https://m.douban.cmliussss.com${path}`, useProxy: '' };
+  }
+  if (proxyType === 'cors-proxy-zwei') {
+    return {
+      target: `https://m.douban.com${path}`,
+      useProxy: 'https://ciao-cors.is-an.org/',
+    };
+  }
+  if (proxyType === 'custom' && proxyUrl) {
+    return { target: `https://m.douban.com${path}`, useProxy: proxyUrl };
+  }
+  // 默认及腾讯 CDN 走稳定国内直连镜像
+  return { target: `https://m.douban.cmliussss.net${path}`, useProxy: '' };
+}
+
+/**
+ * 获取豆瓣电影/剧集的完整影展级详情（剧情简介、主创阵容、片长/集数、地区、类型），带 sessionStorage 缓存
+ */
+export async function getDoubanSubjectDetail(
+  id: string,
+  kind: 'movie' | 'tv'
+): Promise<DoubanSubjectDetail | null> {
+  if (!id) return null;
+  const cacheKey = `lunatv_detail_v1_${kind}_${id}`;
+  if (typeof window !== 'undefined') {
+    const cached = sessionStorage.getItem(cacheKey);
+    if (cached) {
+      try {
+        return cached === '__NONE__'
+          ? null
+          : (JSON.parse(cached) as DoubanSubjectDetail);
+      } catch {
+        // ignore invalid cache
+      }
+    }
+  }
+
+  const tryFetch = async (
+    targetKind: 'movie' | 'tv'
+  ): Promise<DoubanSubjectDetail | null> => {
+    const { target, useProxy } = buildRexxarTarget(
+      `/rexxar/api/v2/${targetKind}/${id}`
+    );
+    const response = await fetchWithTimeout(target, useProxy);
+    if (!response.ok) return null;
+    const data = await response.json();
+    if (!data || (!data.title && !data.id)) return null;
+
+    const directors: string[] = Array.isArray(data.directors)
+      ? data.directors
+          .map((d: any) => d?.name)
+          .filter(Boolean)
+          .slice(0, 3)
+      : [];
+    const actors: string[] = Array.isArray(data.actors)
+      ? data.actors
+          .map((a: any) => a?.name)
+          .filter(Boolean)
+          .slice(0, 8)
+      : [];
+
+    return {
+      id: String(data.id || id),
+      kind: data.type === 'tv' ? 'tv' : targetKind,
+      title: data.title || '',
+      originalTitle: data.original_title || undefined,
+      year: data.year ? String(data.year) : undefined,
+      rate: data.rating?.value
+        ? Number(data.rating.value).toFixed(1)
+        : undefined,
+      ratingCount:
+        typeof data.rating?.count === 'number' ? data.rating.count : undefined,
+      genres: Array.isArray(data.genres) ? data.genres.filter(Boolean) : [],
+      countries: Array.isArray(data.countries)
+        ? data.countries.filter(Boolean)
+        : [],
+      durations: Array.isArray(data.durations)
+        ? data.durations.filter(Boolean)
+        : [],
+      episodesCount:
+        typeof data.episodes_count === 'number' && data.episodes_count > 0
+          ? data.episodes_count
+          : undefined,
+      pubdate:
+        Array.isArray(data.pubdate) && data.pubdate.length > 0
+          ? data.pubdate[0]
+          : undefined,
+      intro: typeof data.intro === 'string' ? data.intro.trim() : undefined,
+      directors,
+      actors,
+      poster: upgradeDoubanImageToHD(data.pic?.large || data.pic?.normal || ''),
+    };
+  };
+
+  try {
+    let detail = await tryFetch(kind);
+    if (!detail) {
+      const altKind = kind === 'movie' ? 'tv' : 'movie';
+      detail = await tryFetch(altKind);
+    }
+    if (typeof window !== 'undefined') {
+      sessionStorage.setItem(
+        cacheKey,
+        detail ? JSON.stringify(detail) : '__NONE__'
+      );
+    }
+    return detail;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * 获取豆瓣相似高分推荐影片（带 sessionStorage 缓存）
+ */
+export async function getDoubanSimilar(
+  id: string,
+  kind: 'movie' | 'tv'
+): Promise<Array<DoubanItem & { kind: 'movie' | 'tv' }>> {
+  if (!id) return [];
+  const cacheKey = `lunatv_similar_v1_${kind}_${id}`;
+  if (typeof window !== 'undefined') {
+    const cached = sessionStorage.getItem(cacheKey);
+    if (cached) {
+      try {
+        return JSON.parse(cached) as Array<
+          DoubanItem & { kind: 'movie' | 'tv' }
+        >;
+      } catch {
+        // ignore invalid cache
+      }
+    }
+  }
+
+  try {
+    const { target, useProxy } = buildRexxarTarget(
+      `/rexxar/api/v2/${kind}/${id}/recommendations?count=8`
+    );
+    const response = await fetchWithTimeout(target, useProxy);
+    if (!response.ok) return [];
+    const raw = await response.json();
+    const list: any[] = Array.isArray(raw) ? raw : [];
+    const items: Array<DoubanItem & { kind: 'movie' | 'tv' }> = list
+      .filter((item) => item?.id && item?.title)
+      .slice(0, 8)
+      .map((item) => ({
+        id: String(item.id),
+        title: item.title,
+        poster: upgradeDoubanImageToHD(
+          item.pic?.large || item.pic?.normal || ''
+        ),
+        rate: item.rating?.value ? Number(item.rating.value).toFixed(1) : '',
+        year: item.year ? String(item.year) : '',
+        kind: item.type === 'tv' ? 'tv' : 'movie',
+      }));
+
+    if (typeof window !== 'undefined') {
+      sessionStorage.setItem(cacheKey, JSON.stringify(items));
+    }
+    return items;
+  } catch {
+    return [];
   }
 }

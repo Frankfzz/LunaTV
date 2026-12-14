@@ -2,115 +2,127 @@
 
 'use client';
 
-import { Cat, Clover, Film, Home, Radio, Star, Tv } from 'lucide-react';
+import {
+  Bookmark,
+  Cat,
+  Clover,
+  Film,
+  Home,
+  Radio,
+  Star,
+  Tv,
+} from 'lucide-react';
 import Link from 'next/link';
-import { usePathname } from 'next/navigation';
+import { usePathname, useSearchParams } from 'next/navigation';
 import { useEffect, useState } from 'react';
 
 interface MobileBottomNavProps {
-  /**
-   * 主动指定当前激活的路径。当未提供时，自动使用 usePathname() 获取的路径。
-   */
   activePath?: string;
 }
 
 const MobileBottomNav = ({ activePath }: MobileBottomNavProps) => {
   const pathname = usePathname();
-
-  // 当前激活路径：优先使用传入的 activePath，否则回退到浏览器地址
-  const currentActive = activePath ?? pathname;
+  const searchParams = useSearchParams();
 
   const [navItems, setNavItems] = useState([
     { icon: Home, label: '首页', href: '/' },
-    {
-      icon: Film,
-      label: '电影',
-      href: '/douban?type=movie',
-    },
-    {
-      icon: Tv,
-      label: '剧集',
-      href: '/douban?type=tv',
-    },
-    {
-      icon: Cat,
-      label: '动漫',
-      href: '/douban?type=anime',
-    },
-    {
-      icon: Clover,
-      label: '综艺',
-      href: '/douban?type=show',
-    },
-    {
-      icon: Radio,
-      label: '直播',
-      href: '/live',
-    },
+    { icon: Film, label: '电影', href: '/douban?type=movie' },
+    { icon: Tv, label: '剧集', href: '/douban?type=tv' },
+    { icon: Cat, label: '动漫', href: '/douban?type=anime' },
+    { icon: Bookmark, label: '片单', href: '/?tab=favorites' },
   ]);
 
   useEffect(() => {
     const runtimeConfig = (window as any).RUNTIME_CONFIG;
-    if (runtimeConfig?.CUSTOM_CATEGORIES?.length > 0) {
-      setNavItems((prevItems) => [
-        ...prevItems,
-        {
-          icon: Star,
-          label: '自定义',
-          href: '/douban?type=custom',
-        },
-      ]);
-    }
+    setNavItems((prev) => {
+      const next = [...prev];
+      if (
+        runtimeConfig?.ENABLE_WEB_LIVE &&
+        !next.some((i) => i.href === '/live')
+      ) {
+        next.push({ icon: Radio, label: '直播', href: '/live' });
+      }
+      if (
+        runtimeConfig?.CUSTOM_CATEGORIES?.length > 0 &&
+        !next.some((i) => i.href === '/douban?type=custom')
+      ) {
+        next.push({ icon: Star, label: '精选', href: '/douban?type=custom' });
+      }
+      return next;
+    });
   }, []);
 
   const isActive = (href: string) => {
-    const typeMatch = href.match(/type=([^&]+)/)?.[1];
+    const qs = searchParams.toString();
+    const realPath = qs ? `${pathname}?${qs}` : pathname;
+    const current = activePath && activePath !== '/' ? activePath : realPath;
 
-    // 解码URL以进行正确的比较
-    const decodedActive = decodeURIComponent(currentActive);
-    const decodedItemHref = decodeURIComponent(href);
+    if (href === '/') {
+      return pathname === '/' && searchParams.get('tab') !== 'favorites';
+    }
+    if (href === '/?tab=favorites') {
+      return pathname === '/' && searchParams.get('tab') === 'favorites';
+    }
+    const typeMatch = href.match(/type=([^&]+)/)?.[1];
+    const decodedCurrent = decodeURIComponent(current);
+    const decodedHref = decodeURIComponent(href);
 
     return (
-      decodedActive === decodedItemHref ||
-      (decodedActive.startsWith('/douban') &&
-        decodedActive.includes(`type=${typeMatch}`))
+      decodedCurrent === decodedHref ||
+      (typeMatch
+        ? decodedCurrent.startsWith('/douban') &&
+          decodedCurrent.includes(`type=${typeMatch}`)
+        : false)
     );
   };
 
+  // 默认 5 项完美等分屏幕宽度；若后台开启了直播/自定义分类则启用横向平滑滚动
+  const isScrollable = navItems.length > 5;
+  // 保留 Clover 导入以防未来扩展综艺直达（暂不冗余渲染）
+  void Clover;
+
   return (
     <nav
-      className='md:hidden fixed left-0 right-0 z-[600] bg-white/95 backdrop-blur-xl border-t border-gray-200/50 overflow-hidden dark:bg-[#141414]/95 dark:border-white/10'
+      className='md:hidden fixed left-0 right-0 z-[600] bg-white/95 dark:bg-[#141414]/95 backdrop-blur-2xl border-t border-black/[0.06] dark:border-white/[0.08] overflow-hidden'
       style={{
-        /* 紧贴视口底部，同时在内部留出安全区高度 */
         bottom: 0,
         paddingBottom: 'env(safe-area-inset-bottom)',
         minHeight: 'calc(3.5rem + env(safe-area-inset-bottom))',
       }}
     >
-      <ul className='flex items-center overflow-x-auto scrollbar-hide'>
+      <ul
+        className={`flex items-center ${
+          isScrollable ? 'overflow-x-auto scrollbar-hide' : 'w-full'
+        }`}
+      >
         {navItems.map((item) => {
           const active = isActive(item.href);
           return (
             <li
               key={item.href}
-              className='flex-shrink-0'
-              style={{ width: '20vw', minWidth: '20vw' }}
+              className={
+                isScrollable ? 'flex-shrink-0 w-[20vw] min-w-[20vw]' : 'flex-1'
+              }
             >
               <Link
                 href={item.href}
-                className='flex flex-col items-center justify-center w-full h-14 gap-1 text-xs'
+                className='relative flex flex-col items-center justify-center w-full h-14 gap-1 text-[11px] transition-colors'
               >
+                {active && (
+                  <span className='absolute top-0 left-1/2 -translate-x-1/2 w-6 h-[2px] rounded-full bg-[#E50914]' />
+                )}
                 <item.icon
-                  className={`h-6 w-6 ${active
-                    ? 'text-[#E50914]'
-                    : 'text-gray-500 dark:text-gray-400'
-                    }`}
+                  className={`h-[21px] w-[21px] transition-colors ${
+                    active
+                      ? 'text-[#E50914]'
+                      : 'text-gray-500 dark:text-white/45'
+                  }`}
                 />
                 <span
                   className={
                     active
                       ? 'text-[#E50914] font-semibold'
-                      : 'text-gray-600 dark:text-gray-400'
+                      : 'text-gray-600 dark:text-white/50 font-medium'
                   }
                 >
                   {item.label}

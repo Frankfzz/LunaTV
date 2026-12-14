@@ -3,7 +3,7 @@
 'use client';
 
 import he from 'he';
-import { ChevronRight } from 'lucide-react';
+import { ChevronRight, X } from 'lucide-react';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { Suspense, useEffect, useState } from 'react';
@@ -22,7 +22,6 @@ import {
 import { getDoubanCategories } from '@/lib/douban.client';
 import { DoubanItem } from '@/lib/types';
 
-import CapsuleSwitch from '@/components/CapsuleSwitch';
 import ContinueWatching from '@/components/ContinueWatching';
 import HeroBanner from '@/components/HeroBanner';
 import PageLayout from '@/components/PageLayout';
@@ -102,7 +101,10 @@ function HomeClient() {
           console.error('获取热门电影失败:', moviesRes.reason);
         }
 
-        if (tvShowsRes.status === 'fulfilled' && tvShowsRes.value.code === 200) {
+        if (
+          tvShowsRes.status === 'fulfilled' &&
+          tvShowsRes.value.code === 200
+        ) {
           setHotTvShows(tvShowsRes.value.list);
         } else if (tvShowsRes.status === 'rejected') {
           console.error('获取热门剧集失败:', tvShowsRes.reason);
@@ -195,32 +197,16 @@ function HomeClient() {
     <PageLayout activePath='/'>
       {/* 首页全屏网飞风 Hero Banner */}
       {activeTab === 'home' && (
-        <HeroBanner
-          movies={hotMovies}
-          tvShows={hotTvShows}
-          loading={loading}
-        />
+        <HeroBanner movies={hotMovies} tvShows={hotTvShows} loading={loading} />
       )}
 
       <div
         className={`px-4 sm:px-10 lg:px-14 overflow-visible ${
           activeTab === 'home'
             ? '-mt-10 sm:-mt-16 relative z-20 pb-10'
-            : 'pt-6 md:pt-24 pb-10'
+            : 'pt-16 md:pt-24 pb-10'
         }`}
       >
-        {/* 移动端保留首页/收藏夹切换，桌面端已整合进顶栏「我的片单」 */}
-        <div className='md:hidden mb-6 flex justify-center'>
-          <CapsuleSwitch
-            options={[
-              { label: '首页', value: 'home' },
-              { label: '我的片单', value: 'favorites' },
-            ]}
-            active={activeTab}
-            onChange={(value) => setActiveTab(value as 'home' | 'favorites')}
-          />
-        </div>
-
         <div className='max-w-[1520px] mx-auto'>
           {activeTab === 'favorites' ? (
             // 收藏夹视图（5列大尺寸海报墙）
@@ -299,30 +285,30 @@ function HomeClient() {
                 >
                   {loading
                     ? Array.from({ length: 6 }).map((_, index) => (
-                      <div
-                        key={index}
-                        className='min-w-[136px] w-[136px] sm:min-w-[215px] sm:w-[215px] lg:min-w-[240px] lg:w-[240px] flex-shrink-0'
-                      >
-                        <div className='relative aspect-[2/3] w-full overflow-hidden rounded-md cinema-shimmer' />
-                        <div className='mt-2 h-3.5 w-3/4 rounded cinema-shimmer' />
-                      </div>
-                    ))
+                        <div
+                          key={index}
+                          className='min-w-[136px] w-[136px] sm:min-w-[215px] sm:w-[215px] lg:min-w-[240px] lg:w-[240px] flex-shrink-0'
+                        >
+                          <div className='relative aspect-[2/3] w-full overflow-hidden rounded-md cinema-shimmer' />
+                          <div className='mt-2 h-3.5 w-3/4 rounded cinema-shimmer' />
+                        </div>
+                      ))
                     : hotMovies.map((movie, index) => (
-                      <div
-                        key={index}
-                        className='min-w-[136px] w-[136px] sm:min-w-[215px] sm:w-[215px] lg:min-w-[240px] lg:w-[240px] flex-shrink-0'
-                      >
-                        <VideoCard
-                          from='douban'
-                          title={he.decode(movie.title || '')}
-                          poster={movie.poster}
-                          douban_id={Number(movie.id)}
-                          rate={movie.rate}
-                          year={movie.year}
-                          type='movie'
-                        />
-                      </div>
-                    ))}
+                        <div
+                          key={index}
+                          className='min-w-[136px] w-[136px] sm:min-w-[215px] sm:w-[215px] lg:min-w-[240px] lg:w-[240px] flex-shrink-0'
+                        >
+                          <VideoCard
+                            from='douban'
+                            title={he.decode(movie.title || '')}
+                            poster={movie.poster}
+                            douban_id={Number(movie.id)}
+                            rate={movie.rate}
+                            year={movie.year}
+                            type='movie'
+                          />
+                        </div>
+                      ))}
                 </ScrollableRow>
               </section>
 
@@ -349,29 +335,30 @@ function HomeClient() {
                 >
                   {loading
                     ? Array.from({ length: 6 }).map((_, index) => (
-                      <div
-                        key={index}
-                        className='min-w-[136px] w-[136px] sm:min-w-[215px] sm:w-[215px] lg:min-w-[240px] lg:w-[240px] flex-shrink-0'
-                      >
-                        <div className='relative aspect-[2/3] w-full overflow-hidden rounded-md cinema-shimmer' />
-                        <div className='mt-2 h-3.5 w-3/4 rounded cinema-shimmer' />
-                      </div>
-                    ))
+                        <div
+                          key={index}
+                          className='min-w-[136px] w-[136px] sm:min-w-[215px] sm:w-[215px] lg:min-w-[240px] lg:w-[240px] flex-shrink-0'
+                        >
+                          <div className='relative aspect-[2/3] w-full overflow-hidden rounded-md cinema-shimmer' />
+                          <div className='mt-2 h-3.5 w-3/4 rounded cinema-shimmer' />
+                        </div>
+                      ))
                     : hotTvShows.map((show, index) => (
-                      <div
-                        key={index}
-                        className='min-w-[136px] w-[136px] sm:min-w-[215px] sm:w-[215px] lg:min-w-[240px] lg:w-[240px] flex-shrink-0'
-                      >
-                        <VideoCard
-                          from='douban'
-                          title={he.decode(show.title || '')}
-                          poster={show.poster}
-                          douban_id={Number(show.id)}
-                          rate={show.rate}
-                          year={show.year}
-                        />
-                      </div>
-                    ))}
+                        <div
+                          key={index}
+                          className='min-w-[136px] w-[136px] sm:min-w-[215px] sm:w-[215px] lg:min-w-[240px] lg:w-[240px] flex-shrink-0'
+                        >
+                          <VideoCard
+                            from='douban'
+                            title={he.decode(show.title || '')}
+                            poster={show.poster}
+                            douban_id={Number(show.id)}
+                            rate={show.rate}
+                            year={show.year}
+                            type='tv'
+                          />
+                        </div>
+                      ))}
                 </ScrollableRow>
               </section>
 
@@ -398,55 +385,57 @@ function HomeClient() {
                 >
                   {loading
                     ? Array.from({ length: 6 }).map((_, index) => (
-                      <div
-                        key={index}
-                        className='min-w-[136px] w-[136px] sm:min-w-[215px] sm:w-[215px] lg:min-w-[240px] lg:w-[240px] flex-shrink-0'
-                      >
-                        <div className='relative aspect-[2/3] w-full overflow-hidden rounded-md cinema-shimmer' />
-                        <div className='mt-2 h-3.5 w-3/4 rounded cinema-shimmer' />
-                      </div>
-                    ))
-                    : (() => {
-                      const today = new Date();
-                      const weekdays = [
-                        'Sun',
-                        'Mon',
-                        'Tue',
-                        'Wed',
-                        'Thu',
-                        'Fri',
-                        'Sat',
-                      ];
-                      const currentWeekday = weekdays[today.getDay()];
-
-                      const todayAnimes =
-                        bangumiCalendarData.find(
-                          (item) => item.weekday.en === currentWeekday
-                        )?.items || [];
-
-                      return todayAnimes.map((anime, index) => (
                         <div
-                          key={`${anime.id}-${index}`}
+                          key={index}
                           className='min-w-[136px] w-[136px] sm:min-w-[215px] sm:w-[215px] lg:min-w-[240px] lg:w-[240px] flex-shrink-0'
                         >
-                          <VideoCard
-                            from='douban'
-                            title={he.decode(anime.name_cn || anime.name || '')}
-                            poster={
-                              anime.images.large ||
-                              anime.images.common ||
-                              anime.images.medium ||
-                              anime.images.small ||
-                              anime.images.grid
-                            }
-                            douban_id={anime.id}
-                            rate={anime.rating?.score?.toFixed(1) || ''}
-                            year={anime.air_date?.split('-')?.[0] || ''}
-                            isBangumi={true}
-                          />
+                          <div className='relative aspect-[2/3] w-full overflow-hidden rounded-md cinema-shimmer' />
+                          <div className='mt-2 h-3.5 w-3/4 rounded cinema-shimmer' />
                         </div>
-                      ));
-                    })()}
+                      ))
+                    : (() => {
+                        const today = new Date();
+                        const weekdays = [
+                          'Sun',
+                          'Mon',
+                          'Tue',
+                          'Wed',
+                          'Thu',
+                          'Fri',
+                          'Sat',
+                        ];
+                        const currentWeekday = weekdays[today.getDay()];
+
+                        const todayAnimes =
+                          bangumiCalendarData.find(
+                            (item) => item.weekday.en === currentWeekday
+                          )?.items || [];
+
+                        return todayAnimes.map((anime, index) => (
+                          <div
+                            key={`${anime.id}-${index}`}
+                            className='min-w-[136px] w-[136px] sm:min-w-[215px] sm:w-[215px] lg:min-w-[240px] lg:w-[240px] flex-shrink-0'
+                          >
+                            <VideoCard
+                              from='douban'
+                              title={he.decode(
+                                anime.name_cn || anime.name || ''
+                              )}
+                              poster={
+                                anime.images.large ||
+                                anime.images.common ||
+                                anime.images.medium ||
+                                anime.images.small ||
+                                anime.images.grid
+                              }
+                              douban_id={anime.id}
+                              rate={anime.rating?.score?.toFixed(1) || ''}
+                              year={anime.air_date?.split('-')?.[0] || ''}
+                              isBangumi={true}
+                            />
+                          </div>
+                        ));
+                      })()}
                 </ScrollableRow>
               </section>
 
@@ -473,29 +462,30 @@ function HomeClient() {
                 >
                   {loading
                     ? Array.from({ length: 6 }).map((_, index) => (
-                      <div
-                        key={index}
-                        className='min-w-[136px] w-[136px] sm:min-w-[215px] sm:w-[215px] lg:min-w-[240px] lg:w-[240px] flex-shrink-0'
-                      >
-                        <div className='relative aspect-[2/3] w-full overflow-hidden rounded-md cinema-shimmer' />
-                        <div className='mt-2 h-3.5 w-3/4 rounded cinema-shimmer' />
-                      </div>
-                    ))
+                        <div
+                          key={index}
+                          className='min-w-[136px] w-[136px] sm:min-w-[215px] sm:w-[215px] lg:min-w-[240px] lg:w-[240px] flex-shrink-0'
+                        >
+                          <div className='relative aspect-[2/3] w-full overflow-hidden rounded-md cinema-shimmer' />
+                          <div className='mt-2 h-3.5 w-3/4 rounded cinema-shimmer' />
+                        </div>
+                      ))
                     : hotVarietyShows.map((show, index) => (
-                      <div
-                        key={index}
-                        className='min-w-[136px] w-[136px] sm:min-w-[215px] sm:w-[215px] lg:min-w-[240px] lg:w-[240px] flex-shrink-0'
-                      >
-                        <VideoCard
-                          from='douban'
-                          title={he.decode(show.title || '')}
-                          poster={show.poster}
-                          douban_id={Number(show.id)}
-                          rate={show.rate}
-                          year={show.year}
-                        />
-                      </div>
-                    ))}
+                        <div
+                          key={index}
+                          className='min-w-[136px] w-[136px] sm:min-w-[215px] sm:w-[215px] lg:min-w-[240px] lg:w-[240px] flex-shrink-0'
+                        >
+                          <VideoCard
+                            from='douban'
+                            title={he.decode(show.title || '')}
+                            poster={show.poster}
+                            douban_id={Number(show.id)}
+                            rate={show.rate}
+                            year={show.year}
+                            type='tv'
+                          />
+                        </div>
+                      ))}
                 </ScrollableRow>
               </section>
             </>
@@ -504,8 +494,9 @@ function HomeClient() {
       </div>
       {announcement && showAnnouncement && (
         <div
-          className={`fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm dark:bg-black/70 p-4 transition-opacity duration-300 ${showAnnouncement ? '' : 'opacity-0 pointer-events-none'
-            }`}
+          className={`fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm dark:bg-black/70 p-4 transition-opacity duration-300 ${
+            showAnnouncement ? '' : 'opacity-0 pointer-events-none'
+          }`}
           onTouchStart={(e) => {
             // 如果点击的是背景区域，阻止触摸事件冒泡，防止背景滚动
             if (e.target === e.currentTarget) {
@@ -530,7 +521,7 @@ function HomeClient() {
           }}
         >
           <div
-            className='w-full max-w-md rounded-xl bg-white p-6 shadow-2xl dark:bg-[#181818] border border-black/5 dark:border-white/10 transform transition-all duration-300'
+            className='w-full max-w-md rounded-2xl bg-white p-6 shadow-2xl dark:bg-[#18181b] border border-black/[0.08] dark:border-white/[0.09] transform transition-all duration-300'
             onTouchMove={(e) => {
               // 允许公告内容区域正常滚动，阻止事件冒泡到外层
               e.stopPropagation();
@@ -539,15 +530,21 @@ function HomeClient() {
               touchAction: 'auto', // 允许内容区域的正常触摸操作
             }}
           >
-            <div className='flex justify-between items-start mb-4'>
-              <h3 className='text-2xl font-bold tracking-tight text-gray-800 dark:text-white border-b-2 border-[#E50914] pb-1'>
-                提示
-              </h3>
+            <div className='flex justify-between items-center mb-4'>
+              <div className='flex items-center gap-2.5'>
+                <span className='w-1 h-5 rounded-full bg-[#E50914]' />
+                <h3 className='text-lg font-bold tracking-tight text-gray-900 dark:text-white'>
+                  观影提示
+                </h3>
+              </div>
               <button
+                type='button'
                 onClick={() => handleCloseAnnouncement(announcement)}
-                className='text-gray-400 hover:text-gray-500 dark:text-gray-500 dark:hover:text-white transition-colors'
+                className='w-8 h-8 rounded-full flex items-center justify-center text-gray-400 hover:text-gray-700 hover:bg-black/5 dark:text-white/45 dark:hover:text-white dark:hover:bg-white/10 transition-colors'
                 aria-label='关闭'
-              ></button>
+              >
+                <X className='w-4 h-4' />
+              </button>
             </div>
             <div className='mb-6'>
               <div className='relative overflow-hidden rounded-lg mb-4 bg-red-50/70 dark:bg-white/5 p-3'>

@@ -17,11 +17,11 @@ interface MobileActionSheetProps {
   title: string;
   actions: ActionItem[];
   poster?: string;
-  sources?: string[]; // 播放源信息
-  isAggregate?: boolean; // 是否为聚合内容
-  sourceName?: string; // 播放源名称
-  currentEpisode?: number; // 当前集数
-  totalEpisodes?: number; // 总集数
+  sources?: string[];
+  isAggregate?: boolean;
+  sourceName?: string;
+  currentEpisode?: number;
+  totalEpisodes?: number;
   origin?: 'vod' | 'live';
 }
 
@@ -41,14 +41,12 @@ const MobileActionSheet: React.FC<MobileActionSheetProps> = ({
   const [isVisible, setIsVisible] = useState(false);
   const [isAnimating, setIsAnimating] = useState(false);
 
-  // 控制动画状态
   useEffect(() => {
     let animationId: number;
     let timer: NodeJS.Timeout;
 
     if (isOpen) {
       setIsVisible(true);
-      // 使用双重 requestAnimationFrame 确保DOM完全渲染
       animationId = requestAnimationFrame(() => {
         animationId = requestAnimationFrame(() => {
           setIsAnimating(true);
@@ -56,35 +54,25 @@ const MobileActionSheet: React.FC<MobileActionSheetProps> = ({
       });
     } else {
       setIsAnimating(false);
-      // 等待动画完成后隐藏组件
       timer = setTimeout(() => {
         setIsVisible(false);
       }, 200);
     }
 
     return () => {
-      if (animationId) {
-        cancelAnimationFrame(animationId);
-      }
-      if (timer) {
-        clearTimeout(timer);
-      }
+      if (animationId) cancelAnimationFrame(animationId);
+      if (timer) clearTimeout(timer);
     };
   }, [isOpen]);
 
-  // 阻止背景滚动
   useEffect(() => {
     if (isVisible) {
-      // 保存当前滚动位置
       const scrollY = window.scrollY;
       const scrollX = window.scrollX;
       const body = document.body;
       const html = document.documentElement;
-
-      // 获取滚动条宽度
       const scrollBarWidth = window.innerWidth - html.clientWidth;
 
-      // 保存原始样式
       const originalBodyStyle = {
         position: body.style.position,
         top: body.style.top,
@@ -95,7 +83,6 @@ const MobileActionSheet: React.FC<MobileActionSheetProps> = ({
         overflow: body.style.overflow,
       };
 
-      // 设置body样式来阻止滚动，但保持原位置
       body.style.position = 'fixed';
       body.style.top = `-${scrollY}px`;
       body.style.left = `-${scrollX}px`;
@@ -105,7 +92,6 @@ const MobileActionSheet: React.FC<MobileActionSheetProps> = ({
       body.style.paddingRight = `${scrollBarWidth}px`;
 
       return () => {
-        // 恢复所有原始样式
         body.style.position = originalBodyStyle.position;
         body.style.top = originalBodyStyle.top;
         body.style.left = originalBodyStyle.left;
@@ -114,7 +100,6 @@ const MobileActionSheet: React.FC<MobileActionSheetProps> = ({
         body.style.paddingRight = originalBodyStyle.paddingRight;
         body.style.overflow = originalBodyStyle.overflow;
 
-        // 使用 requestAnimationFrame 确保样式恢复后再滚动
         requestAnimationFrame(() => {
           window.scrollTo(scrollX, scrollY);
         });
@@ -122,7 +107,6 @@ const MobileActionSheet: React.FC<MobileActionSheetProps> = ({
     }
   }, [isVisible]);
 
-  // ESC键关闭
   useEffect(() => {
     const handleEsc = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
@@ -141,170 +125,169 @@ const MobileActionSheet: React.FC<MobileActionSheetProps> = ({
   const getActionColor = (color: ActionItem['color']) => {
     switch (color) {
       case 'danger':
-        return 'text-red-600 dark:text-red-400';
+        return 'text-red-500 dark:text-red-400';
       case 'primary':
-        return 'text-green-600 dark:text-green-400';
+        return 'text-[#E50914]';
       default:
-        return 'text-gray-700 dark:text-gray-300';
+        return 'text-gray-700 dark:text-white/75';
     }
   };
 
   const getActionHoverColor = (color: ActionItem['color']) => {
     switch (color) {
       case 'danger':
-        return 'hover:bg-red-50/50 dark:hover:bg-red-900/10';
+        return 'hover:bg-red-500/10';
       case 'primary':
-        return 'hover:bg-green-50/50 dark:hover:bg-green-900/10';
+        return 'hover:bg-[#E50914]/10';
       default:
-        return 'hover:bg-gray-50/50 dark:hover:bg-gray-800/20';
+        return 'hover:bg-black/[0.04] dark:hover:bg-white/[0.06]';
     }
   };
 
   return (
     <div
-      className="fixed inset-0 z-[9999] flex items-end justify-center"
+      className='fixed inset-0 z-[9999] flex items-end justify-center'
       onTouchMove={(e) => {
-        // 阻止最外层容器的触摸移动，防止背景滚动
         e.preventDefault();
         e.stopPropagation();
       }}
-      style={{
-        touchAction: 'none', // 禁用所有触摸操作
-      }}
+      style={{ touchAction: 'none' }}
     >
-      {/* 背景遮罩 */}
+      {/* 背景毛玻璃遮罩 */}
       <div
-        className={`absolute inset-0 bg-black/50 transition-opacity duration-200 ease-out ${isAnimating ? 'opacity-100' : 'opacity-0'
-          }`}
+        className={`absolute inset-0 bg-black/65 transition-opacity duration-200 ease-out ${
+          isAnimating ? 'opacity-100' : 'opacity-0'
+        }`}
         onClick={onClose}
-        onTouchMove={(e) => {
-          // 只阻止滚动，允许其他触摸事件（包括点击）
-          e.preventDefault();
-        }}
-        onWheel={(e) => {
-          // 阻止滚轮滚动
-          e.preventDefault();
-        }}
+        onTouchMove={(e) => e.preventDefault()}
+        onWheel={(e) => e.preventDefault()}
         style={{
-          backdropFilter: 'blur(4px)',
+          backdropFilter: 'blur(6px)',
           willChange: 'opacity',
-          touchAction: 'none', // 禁用所有触摸操作
+          touchAction: 'none',
         }}
       />
 
-      {/* 操作表单 */}
+      {/* iOS / Apple TV 风格磨砂操作表单 */}
       <div
-        className="relative w-full max-w-lg mx-4 mb-4 bg-white dark:bg-gray-900 rounded-2xl shadow-2xl transition-all duration-200 ease-out"
-        onTouchMove={(e) => {
-          // 允许操作表单内部滚动，阻止事件冒泡到外层
-          e.stopPropagation();
-        }}
+        className='relative w-full max-w-lg mx-3 sm:mx-4 mb-4 bg-white dark:bg-[#18181b] border border-black/[0.08] dark:border-white/[0.09] rounded-2xl shadow-[0_24px_80px_rgba(0,0,0,0.85)] overflow-hidden transition-all duration-200 ease-out'
+        onTouchMove={(e) => e.stopPropagation()}
         style={{
           marginBottom: 'calc(1rem + env(safe-area-inset-bottom))',
           willChange: 'transform, opacity',
-          backfaceVisibility: 'hidden', // 避免闪烁
+          backfaceVisibility: 'hidden',
           transform: isAnimating
             ? 'translateY(0) translateZ(0)'
-            : 'translateY(100%) translateZ(0)', // 组合变换保持滑入效果和硬件加速
+            : 'translateY(100%) translateZ(0)',
           opacity: isAnimating ? 1 : 0,
-          touchAction: 'auto', // 允许操作表单内的正常触摸操作
+          touchAction: 'auto',
         }}
       >
+        {/* 顶部拖动指示条 */}
+        <div className='flex justify-center pt-2.5 pb-1'>
+          <div className='w-9 h-1 rounded-full bg-black/15 dark:bg-white/20' />
+        </div>
+
         {/* 头部 */}
-        <div className="flex items-center justify-between p-4 border-b border-gray-100 dark:border-gray-800">
-          <div className="flex items-center gap-3 flex-1 min-w-0">
+        <div className='flex items-center justify-between px-4 pb-3.5 pt-1.5 border-b border-black/[0.06] dark:border-white/[0.07]'>
+          <div className='flex items-center gap-3 flex-1 min-w-0'>
             {poster && (
-              <div className="relative w-12 h-16 rounded-lg overflow-hidden bg-gray-100 dark:bg-gray-800 flex-shrink-0">
+              <div className='relative w-11 h-16 rounded-lg overflow-hidden bg-[#222226] ring-1 ring-white/10 flex-shrink-0'>
                 <Image
                   src={poster}
                   alt={title}
                   fill
-                  className={origin === 'live' ? 'object-contain' : 'object-cover'}
-                  loading="lazy"
+                  className={
+                    origin === 'live' ? 'object-contain' : 'object-cover'
+                  }
+                  loading='lazy'
                 />
               </div>
             )}
-            <div className="min-w-0 flex-1">
-              <div className="flex items-center gap-2 mb-1">
-                <h3 className="text-lg font-semibold text-gray-900 dark:text-gray-100 truncate">
+            <div className='min-w-0 flex-1'>
+              <div className='flex items-center gap-2 mb-0.5'>
+                <h3 className='text-base font-bold text-gray-900 dark:text-white truncate'>
                   {title}
                 </h3>
                 {sourceName && (
-                  <span className="flex-shrink-0 text-xs px-2 py-1 border border-gray-300 dark:border-gray-600 rounded text-gray-600 dark:text-gray-400 bg-gray-50 dark:bg-gray-800">
+                  <span className='flex-shrink-0 text-[11px] px-2 py-0.5 border border-black/10 dark:border-white/10 rounded text-gray-600 dark:text-white/65 bg-black/[0.03] dark:bg-white/[0.06]'>
                     {origin === 'live' && (
-                      <Radio size={12} className="inline-block text-gray-500 dark:text-gray-400 mr-1.5" />
+                      <Radio
+                        size={11}
+                        className='inline-block text-[#E50914] mr-1'
+                      />
                     )}
                     {sourceName}
                   </span>
                 )}
               </div>
-              <p className="text-sm text-gray-500 dark:text-gray-400">
+              <p className='text-xs text-gray-500 dark:text-white/45'>
                 选择操作
               </p>
             </div>
           </div>
 
           <button
+            type='button'
             onClick={onClose}
-            className="p-2 rounded-full hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors duration-150"
+            aria-label='关闭'
+            className='w-8 h-8 rounded-full flex items-center justify-center hover:bg-black/5 dark:hover:bg-white/10 transition-colors'
           >
-            <X size={20} className="text-gray-500 dark:text-gray-400" />
+            <X size={18} className='text-gray-500 dark:text-white/55' />
           </button>
         </div>
 
         {/* 操作列表 */}
-        <div className="px-4 py-2">
+        <div className='px-3 py-2'>
           {actions.map((action, index) => (
             <div key={action.id}>
               <button
+                type='button'
                 onClick={() => {
                   action.onClick();
                   onClose();
                 }}
                 disabled={action.disabled}
-                className={`
-                  w-full flex items-center gap-4 py-4 px-2 transition-all duration-150 ease-out
-                  ${action.disabled
-                    ? 'opacity-50 cursor-not-allowed'
+                className={`w-full flex items-center gap-3.5 py-3.5 px-3 rounded-xl transition-all duration-150 ease-out ${
+                  action.disabled
+                    ? 'opacity-45 cursor-not-allowed'
                     : `${getActionHoverColor(action.color)} active:scale-[0.98]`
-                  }
-                `}
+                }`}
                 style={{ willChange: 'transform, background-color' }}
               >
-                {/* 图标 - 使用线条风格 */}
-                <div className="w-6 h-6 flex items-center justify-center flex-shrink-0">
-                  <span className={`transition-colors duration-150 ${action.disabled
-                    ? 'text-gray-400 dark:text-gray-600'
-                    : getActionColor(action.color)
-                    }`}>
+                <div className='w-5 h-5 flex items-center justify-center flex-shrink-0'>
+                  <span
+                    className={`transition-colors duration-150 ${
+                      action.disabled
+                        ? 'text-gray-400 dark:text-white/30'
+                        : getActionColor(action.color)
+                    }`}
+                  >
                     {action.icon}
                   </span>
                 </div>
 
-                {/* 文字 */}
-                <span className={`
-                  text-left font-medium text-base flex-1
-                  ${action.disabled
-                    ? 'text-gray-400 dark:text-gray-600'
-                    : 'text-gray-900 dark:text-gray-100'
-                  }
-                `}>
+                <span
+                  className={`text-left font-medium text-[15px] flex-1 ${
+                    action.disabled
+                      ? 'text-gray-400 dark:text-white/30'
+                      : action.color === 'primary'
+                      ? 'text-gray-900 dark:text-white font-semibold'
+                      : 'text-gray-900 dark:text-white/90'
+                  }`}
+                >
                   {action.label}
                 </span>
 
-                {/* 播放进度 - 只在播放按钮且有播放记录时显示 */}
                 {action.id === 'play' && currentEpisode && totalEpisodes && (
-                  <span className="text-sm text-gray-500 dark:text-gray-400 font-medium">
-                    {currentEpisode}/{totalEpisodes}
+                  <span className='text-xs px-2 py-0.5 rounded bg-black/5 dark:bg-white/[0.08] text-gray-600 dark:text-white/65 font-medium'>
+                    第 {currentEpisode}/{totalEpisodes} 集
                   </span>
                 )}
-
-
               </button>
 
-              {/* 分割线 - 最后一项不显示 */}
               {index < actions.length - 1 && (
-                <div className="border-b border-gray-100 dark:border-gray-800 ml-10"></div>
+                <div className='border-b border-black/[0.05] dark:border-white/[0.05] mx-3' />
               )}
             </div>
           ))}
@@ -312,27 +295,25 @@ const MobileActionSheet: React.FC<MobileActionSheetProps> = ({
 
         {/* 播放源信息展示区域 */}
         {isAggregate && sources && sources.length > 0 && (
-          <div className="px-4 py-3 border-t border-gray-100 dark:border-gray-800">
-            {/* 标题区域 */}
-            <div className="mb-3">
-              <h4 className="text-sm font-medium text-gray-900 dark:text-gray-100 mb-1">
+          <div className='px-4 py-3.5 border-t border-black/[0.06] dark:border-white/[0.07] bg-black/[0.02] dark:bg-white/[0.02]'>
+            <div className='flex items-center justify-between mb-2.5'>
+              <h4 className='text-xs font-semibold text-gray-800 dark:text-white/85'>
                 可用播放源
               </h4>
-              <p className="text-xs text-gray-500 dark:text-gray-400">
-                共 {sources.length} 个播放源
-              </p>
+              <span className='text-[11px] text-gray-500 dark:text-white/45'>
+                共 {sources.length} 路
+              </span>
             </div>
 
-            {/* 播放源列表 */}
-            <div className="max-h-32 overflow-y-auto">
-              <div className="grid grid-cols-2 gap-2">
+            <div className='max-h-32 overflow-y-auto'>
+              <div className='grid grid-cols-2 gap-2'>
                 {sources.map((source, index) => (
                   <div
                     key={index}
-                    className="flex items-center gap-2 py-2 px-3 rounded-lg border border-gray-200 dark:border-gray-700 bg-gray-50/30 dark:bg-gray-800/30"
+                    className='flex items-center gap-2 py-2 px-3 rounded-lg border border-black/[0.06] dark:border-white/[0.07] bg-black/[0.02] dark:bg-[#222226]'
                   >
-                    <div className="w-1 h-1 bg-gray-400 dark:bg-gray-500 rounded-full flex-shrink-0" />
-                    <span className="text-xs text-gray-600 dark:text-gray-400 truncate">
+                    <div className='w-1.5 h-1.5 bg-[#E50914] rounded-full flex-shrink-0' />
+                    <span className='text-xs text-gray-700 dark:text-white/75 truncate'>
                       {source}
                     </span>
                   </div>

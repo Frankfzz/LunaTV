@@ -2,10 +2,22 @@
 
 'use client';
 
-import { Bookmark, Cat, Clover, Film, Home, Radio, Search, Star, Tv } from 'lucide-react';
+import {
+  Bookmark,
+  Cat,
+  Clover,
+  Film,
+  Home,
+  Radio,
+  Search,
+  Star,
+  Tv,
+} from 'lucide-react';
 import Link from 'next/link';
-import { usePathname, useRouter, useSearchParams } from 'next/navigation';
+import { usePathname, useSearchParams } from 'next/navigation';
 import { useEffect, useState } from 'react';
+
+import { openSpotlightSearch } from '@/lib/cinema-events';
 
 import { BackButton } from './BackButton';
 import { useSite } from './SiteProvider';
@@ -17,7 +29,6 @@ interface TopNavProps {
 }
 
 const TopNav = ({ activePath = '/' }: TopNavProps) => {
-  const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
   const { siteName } = useSite();
@@ -63,8 +74,10 @@ const TopNav = ({ activePath = '/' }: TopNavProps) => {
   const isItemActive = (href: string) => {
     const qs = searchParams.toString();
     const realPath = qs ? `${pathname}?${qs}` : pathname;
-    if (href === '/') return pathname === '/' && searchParams.get('tab') !== 'favorites';
-    if (href === '/?tab=favorites') return pathname === '/' && searchParams.get('tab') === 'favorites';
+    if (href === '/')
+      return pathname === '/' && searchParams.get('tab') !== 'favorites';
+    if (href === '/?tab=favorites')
+      return pathname === '/' && searchParams.get('tab') === 'favorites';
     const typeMatch = href.match(/type=([^&]+)/)?.[1];
     const decodedCurrent = decodeURIComponent(realPath);
     const decodedHref = decodeURIComponent(href);
@@ -77,7 +90,8 @@ const TopNav = ({ activePath = '/' }: TopNavProps) => {
     );
   };
 
-  const isHeroPage = pathname === '/' && searchParams.get('tab') !== 'favorites';
+  const isHeroPage =
+    pathname === '/' && searchParams.get('tab') !== 'favorites';
 
   return (
     <header
@@ -94,10 +108,7 @@ const TopNav = ({ activePath = '/' }: TopNavProps) => {
           </div>
         )}
 
-        <Link
-          href='/'
-          className='select-none flex items-center gap-2 group'
-        >
+        <Link href='/' className='select-none flex items-center gap-2 group'>
           <span className='text-2xl font-black tracking-[0.08em] uppercase text-[#E50914] group-hover:text-[#f6121d] transition-colors drop-shadow-sm'>
             {siteName}
           </span>
@@ -114,8 +125,8 @@ const TopNav = ({ activePath = '/' }: TopNavProps) => {
                   active
                     ? 'font-bold text-gray-900 dark:text-white'
                     : scrolled || !isHeroPage
-                      ? 'font-medium text-gray-600 hover:text-gray-900 dark:text-[#b3b3b3] dark:hover:text-white'
-                      : 'font-medium text-white/80 hover:text-white'
+                    ? 'font-medium text-gray-600 hover:text-gray-900 dark:text-[#b3b3b3] dark:hover:text-white'
+                    : 'font-medium text-white/80 hover:text-white'
                 }`}
               >
                 {item.label}
@@ -130,16 +141,28 @@ const TopNav = ({ activePath = '/' }: TopNavProps) => {
 
       <div className='flex items-center gap-3'>
         <button
-          onClick={() => router.push('/search')}
-          aria-label='搜索影视'
-          className={`flex items-center gap-2 px-3.5 py-1.5 rounded-full text-sm transition-all duration-200 border ${
+          type='button'
+          onClick={openSpotlightSearch}
+          aria-label='搜索影视 (Cmd+K)'
+          className={`flex items-center gap-2.5 px-3.5 py-1.5 rounded-full text-sm transition-all duration-200 border ${
             scrolled || !isHeroPage
-              ? 'bg-gray-100/80 border-gray-200/80 text-gray-700 hover:bg-gray-200/80 dark:bg-white/10 dark:border-white/15 dark:text-gray-200 dark:hover:bg-white/20'
-              : 'bg-black/40 border-white/25 text-white/90 hover:bg-black/65 hover:border-white/40'
+              ? 'bg-gray-100/80 border-gray-200/80 text-gray-700 hover:bg-gray-200/80 dark:bg-white/[0.07] dark:border-white/[0.11] dark:text-white/80 dark:hover:bg-white/[0.14] dark:hover:text-white'
+              : 'bg-black/40 border-white/20 text-white/90 hover:bg-black/65 hover:border-white/35 backdrop-blur-md'
           }`}
         >
-          <Search className='w-4 h-4' />
-          <span className='hidden lg:inline text-xs tracking-wide'>搜索片名 / 演员</span>
+          <Search className='w-3.5 h-3.5' />
+          <span className='hidden lg:inline text-xs tracking-wide'>
+            搜索片名 / 演员
+          </span>
+          <kbd
+            className={`hidden xl:inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-semibold tracking-tight ${
+              scrolled || !isHeroPage
+                ? 'bg-black/[0.06] text-gray-500 dark:bg-white/10 dark:text-white/45'
+                : 'bg-white/15 text-white/70'
+            }`}
+          >
+            ⌘K
+          </kbd>
         </button>
 
         <ThemeToggle />

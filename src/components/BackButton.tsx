@@ -3,9 +3,10 @@ import { ArrowLeft } from 'lucide-react';
 export function BackButton() {
   return (
     <button
+      type='button'
       onClick={() => window.history.back()}
-      className='w-10 h-10 p-2 rounded-full flex items-center justify-center text-gray-600 hover:bg-gray-200/50 dark:text-gray-300 dark:hover:bg-gray-700/50 transition-colors'
-      aria-label='Back'
+      className='w-9 h-9 p-2 rounded-full flex items-center justify-center text-gray-700 hover:bg-black/5 dark:text-white/80 dark:hover:text-white dark:hover:bg-white/10 transition-colors'
+      aria-label='返回'
     >
       <ArrowLeft className='w-full h-full' />
     </button>

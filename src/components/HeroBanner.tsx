@@ -5,10 +5,8 @@ import { ChevronLeft, ChevronRight, Info, Play, Star } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useEffect, useMemo, useState } from 'react';
 
-import {
-  getDoubanBackdrop,
-  upgradeDoubanImageToHD,
-} from '@/lib/douban.client';
+import { openQuickView } from '@/lib/cinema-events';
+import { getDoubanBackdrop, upgradeDoubanImageToHD } from '@/lib/douban.client';
 import { DoubanItem } from '@/lib/types';
 import { processImageUrl } from '@/lib/utils';
 
@@ -52,8 +50,12 @@ export default function HeroBanner({
   const [backdropMap, setBackdropMap] = useState<Record<string, string>>({});
 
   const featured = useMemo<HeroItem[]>(() => {
-    const m = movies.slice(0, 4).map((item) => ({ ...item, kind: 'movie' as const }));
-    const t = tvShows.slice(0, 3).map((item) => ({ ...item, kind: 'tv' as const }));
+    const m = movies
+      .slice(0, 4)
+      .map((item) => ({ ...item, kind: 'movie' as const }));
+    const t = tvShows
+      .slice(0, 3)
+      .map((item) => ({ ...item, kind: 'tv' as const }));
     const mixed: HeroItem[] = [];
     const maxLen = Math.max(m.length, t.length);
     for (let i = 0; i < maxLen; i++) {
@@ -122,8 +124,16 @@ export default function HeroBanner({
     router.push(`/play?${params.toString()}`);
   };
 
-  const handleSearch = () => {
-    router.push(`/search?q=${encodeURIComponent(titleText)}`);
+  const handleQuickView = () => {
+    openQuickView({
+      id: current.id,
+      kind: current.kind,
+      title: titleText,
+      poster: current.poster,
+      rate: current.rate,
+      year: current.year,
+      subtitle: current.subtitle,
+    });
   };
 
   const goPrev = () => setActiveIdx((prev) => (prev - 1 + count) % count);
@@ -196,7 +206,9 @@ export default function HeroBanner({
               L
             </span>
             <span className='text-xs sm:text-sm font-bold tracking-[0.26em] uppercase text-white/80'>
-              {current.kind === 'movie' ? '精选电影 · FILM' : '热播剧集 · SERIES'}
+              {current.kind === 'movie'
+                ? '精选电影 · FILM'
+                : '热播剧集 · SERIES'}
             </span>
           </div>
 
@@ -213,7 +225,9 @@ export default function HeroBanner({
                 豆瓣 {current.rate}
               </span>
             )}
-            {current.year && <span className='text-white/85'>{current.year}</span>}
+            {current.year && (
+              <span className='text-white/85'>{current.year}</span>
+            )}
             {meta.region && (
               <>
                 <span className='text-white/35'>·</span>
@@ -250,11 +264,11 @@ export default function HeroBanner({
               立即播放
             </button>
             <button
-              onClick={handleSearch}
+              onClick={handleQuickView}
               className='inline-flex items-center gap-2 px-5 sm:px-7 py-3 rounded-md bg-white/14 hover:bg-white/24 backdrop-blur-xl border border-white/20 text-white font-semibold text-sm sm:text-base hover:scale-[1.02] active:scale-95 transition-all duration-200'
             >
               <Info className='w-5 h-5' />
-              全部片源
+              影片详情
             </button>
           </div>
         </div>

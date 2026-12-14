@@ -1,6 +1,11 @@
 'use client';
 
+import { Search } from 'lucide-react';
 import Link from 'next/link';
+import { usePathname, useSearchParams } from 'next/navigation';
+import { useEffect, useState } from 'react';
+
+import { openSpotlightSearch } from '@/lib/cinema-events';
 
 import { BackButton } from './BackButton';
 import { useSite } from './SiteProvider';
@@ -13,35 +18,50 @@ interface MobileHeaderProps {
 
 const MobileHeader = ({ showBackButton = false }: MobileHeaderProps) => {
   const { siteName } = useSite();
+  const pathname = usePathname();
+  const searchParams = useSearchParams();
+  const [scrolled, setScrolled] = useState(false);
+
+  const isHeroPage =
+    pathname === '/' && searchParams.get('tab') !== 'favorites';
+
+  useEffect(() => {
+    const onScroll = () => setScrolled(window.scrollY > 24);
+    onScroll();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
+  }, []);
+
+  const isTransparent = isHeroPage && !scrolled;
+
   return (
-    <header className='md:hidden fixed top-0 left-0 right-0 z-[999] w-full bg-white/85 backdrop-blur-xl border-b border-gray-200/50 shadow-sm dark:bg-[#141414]/90 dark:border-white/10'>
-      <div className='h-12 flex items-center justify-between px-4'>
-        {/* 左侧：搜索按钮、返回按钮和设置按钮 */}
-        <div className='flex items-center gap-2'>
-          <Link
-            href='/search'
-            className='w-10 h-10 p-2 rounded-full flex items-center justify-center text-gray-600 hover:bg-gray-200/50 dark:text-gray-300 dark:hover:bg-gray-700/50 transition-colors'
-          >
-            <svg
-              className='w-full h-full'
-              fill='none'
-              stroke='currentColor'
-              viewBox='0 0 24 24'
-              xmlns='http://www.w3.org/2000/svg'
-            >
-              <path
-                strokeLinecap='round'
-                strokeLinejoin='round'
-                strokeWidth={2}
-                d='M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z'
-              />
-            </svg>
-          </Link>
+    <header
+      className={`md:hidden fixed top-0 left-0 right-0 z-[999] w-full transition-all duration-300 ${
+        isTransparent
+          ? 'bg-gradient-to-b from-black/80 via-black/35 to-transparent border-b border-transparent'
+          : 'bg-white/92 dark:bg-[#141414]/92 backdrop-blur-xl border-b border-black/[0.06] dark:border-white/[0.08] shadow-sm'
+      }`}
+    >
+      <div className='h-12 flex items-center justify-between px-3.5'>
+        {/* 左侧：快速搜索按钮 + 可选返回按钮 */}
+        <div className='flex items-center gap-1'>
           {showBackButton && <BackButton />}
+          <button
+            type='button'
+            onClick={openSpotlightSearch}
+            aria-label='快速搜索'
+            className={`w-9 h-9 rounded-full flex items-center justify-center transition-colors ${
+              isTransparent
+                ? 'text-white/90 hover:bg-white/15'
+                : 'text-gray-700 hover:bg-black/5 dark:text-white/80 dark:hover:bg-white/10'
+            }`}
+          >
+            <Search className='w-[19px] h-[19px]' />
+          </button>
         </div>
 
         {/* 右侧按钮 */}
-        <div className='flex items-center gap-2'>
+        <div className='flex items-center gap-1.5'>
           <ThemeToggle />
           <UserMenu />
         </div>
@@ -51,7 +71,7 @@ const MobileHeader = ({ showBackButton = false }: MobileHeaderProps) => {
       <div className='absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2'>
         <Link
           href='/'
-          className='text-xl font-black tracking-[0.08em] uppercase text-[#E50914] hover:opacity-85 transition-opacity'
+          className='text-lg font-black tracking-[0.09em] uppercase text-[#E50914] hover:opacity-85 transition-opacity drop-shadow-sm'
         >
           {siteName}
         </Link>
