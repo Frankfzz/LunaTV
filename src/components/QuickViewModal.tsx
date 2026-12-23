@@ -1,14 +1,27 @@
 'use client';
 
 import he from 'he';
-import { ArrowLeft, ExternalLink, Layers, Play, Star, X } from 'lucide-react';
+import {
+  ArrowLeft,
+  ExternalLink,
+  Layers,
+  Play,
+  Shuffle,
+  Star,
+  X,
+} from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useRef, useState } from 'react';
 
-import { QUICKVIEW_OPEN_EVENT, QuickViewPayload } from '@/lib/cinema-events';
+import {
+  QUICKVIEW_OPEN_EVENT,
+  QuickViewPayload,
+  ROULETTE_OPEN_EVENT,
+} from '@/lib/cinema-events';
 import {
   DoubanSubjectDetail,
   getDoubanBackdrop,
+  getDoubanCategories,
   getDoubanSimilar,
   getDoubanSubjectDetail,
   upgradeDoubanImageToHD,
@@ -27,6 +40,11 @@ function formatRatingCount(count?: number): string {
 export default function QuickViewModal() {
   const router = useRouter();
   const [stack, setStack] = useState<QuickViewPayload[]>([]);
+  const [roulettePool, setRoulettePool] = useState<QuickViewPayload[]>([]);
+  const [rouletteSeenIds, setRouletteSeenIds] = useState<Set<string>>(
+    () => new Set()
+  );
+  const rouletteFetchingRef = useRef(false);
   const [detail, setDetail] = useState<DoubanSubjectDetail | null>(null);
   const [backdrop, setBackdrop] = useState<string | null>(null);
   const [similar, setSimilar] = useState<
@@ -37,8 +55,21 @@ export default function QuickViewModal() {
   const modalScrollRef = useRef<HTMLDivElement>(null);
   const current = stack.length > 0 ? stack[stack.length - 1] : null;
 
+  const pickRandomFromPool = useCallback(
+    (pool: QuickViewPayload[], seen: Set<string>): QuickViewPayload | null => {
+      if (pool.length === 0) return null;
+      const unseen = pool.filter(
+        (item) => !seen.has(`${item.kind}_${item.id}`)
+      );
+      const candidates = unseen.length > 0 ? unseen : pool;
+      return candidates[Math.floor(Math.random() * candidates.length)] || null;
+    },
+    []
+  );
+
   const closeAll = useCallback(() => {
     setStack([]);
+    setRoulettePool([]);
     setDetail(null);
     setBackdrop(null);
     setSimilar([]);
@@ -48,12 +79,101 @@ export default function QuickViewModal() {
     setStack((prev) => (prev.length > 1 ? prev.slice(0, -1) : []));
   }, []);
 
-  // 监听全局打开事件 & Esc 关闭
+  const handleReroll = useCallback(() => {
+    if (roulettePool.length <= 1) return;
+    const next = pickRandomFromPool(roulettePool, rouletteSeenIds);
+    if (!next) return;
+    setRouletteSeenIds((prev) => {
+      const nextSet = new Set(prev);
+      if (nextSet.size >= roulettePool.length) nextSet.clear();
+      nextSet.add(`${next.kind}_${next.id}`);
+      return nextSet;
+    });
+    setStack([next]);
+  }, [roulettePool, rouletteSeenIds, pickRandomFromPool]);
+
+  // 监听全局打开事件、随机挑片事件 & Esc 关闭
   useEffect(() => {
     const handleOpen = (e: Event) => {
       const payload = (e as CustomEvent<QuickViewPayload>).detail;
       if (!payload?.id) return;
+      if (payload.rerollPool && payload.rerollPool.length > 1) {
+        setRoulettePool(payload.rerollPool);
+        setRouletteSeenIds(new Set([`${payload.kind}_${payload.id}`]));
+      } else {
+        setRoulettePool([]);
+      }
       setStack([payload]);
+    };
+
+    const handleRoulette = async (e: Event) => {
+      const customPool = (e as CustomEvent<{ pool?: QuickViewPayload[] }>)
+        .detail?.pool;
+      if (customPool && customPool.length > 0) {
+        const chosen = pickRandomFromPool(customPool, new Set());
+        if (chosen) {
+          setRoulettePool(customPool);
+          setRouletteSeenIds(new Set([`${chosen.kind}_${chosen.id}`]));
+          setStack([chosen]);
+        }
+        return;
+      }
+
+      if (rouletteFetchingRef.current) return;
+      rouletteFetchingRef.current = true;
+      try {
+        const [topMovies, hotTv] = await Promise.allSettled([
+          getDoubanCategories({
+            kind: 'movie',
+            category: '豆瓣高分',
+            type: '全部',
+            pageLimit: 24,
+          }),
+          getDoubanCategories({
+            kind: 'tv',
+            category: 'tv',
+            type: 'tv',
+            pageLimit: 16,
+          }),
+        ]);
+        const assembled: QuickViewPayload[] = [];
+        if (topMovies.status === 'fulfilled' && topMovies.value.code === 200) {
+          topMovies.value.list.forEach((m) =>
+            assembled.push({
+              id: m.id,
+              kind: 'movie',
+              title: he.decode(m.title || ''),
+              poster: m.poster,
+              rate: m.rate,
+              year: m.year,
+              subtitle: m.subtitle,
+            })
+          );
+        }
+        if (hotTv.status === 'fulfilled' && hotTv.value.code === 200) {
+          hotTv.value.list
+            .filter((t) => !t.rate || Number(t.rate) >= 7.2)
+            .forEach((t) =>
+              assembled.push({
+                id: t.id,
+                kind: 'tv',
+                title: he.decode(t.title || ''),
+                poster: t.poster,
+                rate: t.rate,
+                year: t.year,
+                subtitle: t.subtitle,
+              })
+            );
+        }
+        const chosen = pickRandomFromPool(assembled, new Set());
+        if (chosen) {
+          setRoulettePool(assembled);
+          setRouletteSeenIds(new Set([`${chosen.kind}_${chosen.id}`]));
+          setStack([chosen]);
+        }
+      } finally {
+        rouletteFetchingRef.current = false;
+      }
     };
 
     const handleKeyDown = (e: KeyboardEvent) => {
@@ -64,12 +184,14 @@ export default function QuickViewModal() {
     };
 
     window.addEventListener(QUICKVIEW_OPEN_EVENT, handleOpen);
+    window.addEventListener(ROULETTE_OPEN_EVENT, handleRoulette);
     window.addEventListener('keydown', handleKeyDown);
     return () => {
       window.removeEventListener(QUICKVIEW_OPEN_EVENT, handleOpen);
+      window.removeEventListener(ROULETTE_OPEN_EVENT, handleRoulette);
       window.removeEventListener('keydown', handleKeyDown);
     };
-  }, [stack.length, closeAll]);
+  }, [stack.length, closeAll, pickRandomFromPool]);
 
   // 锁定页面滚动
   useEffect(() => {
@@ -275,6 +397,16 @@ export default function QuickViewModal() {
                 <Layers className='w-4 h-4' />
                 全部片源
               </button>
+              {roulettePool.length > 1 && (
+                <button
+                  type='button'
+                  onClick={handleReroll}
+                  className='inline-flex items-center gap-2 px-4 sm:px-5 py-2.5 rounded-md bg-[#E50914]/85 hover:bg-[#E50914] backdrop-blur-xl border border-[#E50914]/60 text-white font-semibold text-sm transition-all active:scale-95 shadow-lg'
+                >
+                  <Shuffle className='w-4 h-4' />
+                  换一部
+                </button>
+              )}
               <a
                 href={externalUrl}
                 target='_blank'

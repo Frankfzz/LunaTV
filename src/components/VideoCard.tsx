@@ -31,6 +31,7 @@ import {
   subscribeToDataUpdates,
 } from '@/lib/db.client';
 import { processImageUrl } from '@/lib/utils';
+import { useCinemaTilt } from '@/hooks/useCinemaTilt';
 import { useLongPress } from '@/hooks/useLongPress';
 
 import { ImagePlaceholder } from '@/components/ImagePlaceholder';
@@ -377,6 +378,13 @@ const VideoCard = forwardRef<VideoCardHandle, VideoCardProps>(
       longPressDelay: 500,
     });
 
+    // Apple TV+ 3D 物理倾角 & 镜面扫光追踪
+    const tilt = useCinemaTilt<HTMLDivElement>({
+      maxTilt: 7.5,
+      scale: 1.035,
+      liftY: -6,
+    });
+
     const config = useMemo(() => {
       const configs = {
         playrecord: {
@@ -587,7 +595,11 @@ const VideoCard = forwardRef<VideoCardHandle, VideoCardProps>(
     return (
       <>
         <div
-          className='group relative w-full rounded-lg bg-transparent cursor-pointer transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] hover:-translate-y-1.5 hover:scale-[1.035] hover:z-20'
+          ref={tilt.ref}
+          onMouseEnter={tilt.onMouseEnter}
+          onMouseMove={tilt.onMouseMove}
+          onMouseLeave={tilt.onMouseLeave}
+          className='group cinema-3d-card relative w-full rounded-lg bg-transparent cursor-pointer hover:z-20'
           onClick={handleClick}
           {...longPressProps}
           style={
@@ -705,13 +717,16 @@ const VideoCard = forwardRef<VideoCardHandle, VideoCardProps>(
             />
 
             {/* 顶部极细影院玻璃高光边 */}
-            <div className='pointer-events-none absolute inset-x-0 top-0 h-px z-10 bg-gradient-to-r from-transparent via-white/35 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300' />
+            <div className='pointer-events-none absolute inset-x-0 top-0 h-px z-10 bg-gradient-to-r from-transparent via-white/40 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300' />
 
-            {/* 播放按钮 */}
+            {/* Apple TV+ 跟随光标的影院镜面漫反射扫光 */}
+            <div className='cinema-3d-glare absolute inset-0 z-10 rounded-lg' />
+
+            {/* 播放按钮（更高 Z 轴景深悬浮） */}
             {config.showPlayButton && (
               <div
                 data-button='true'
-                className='absolute inset-0 flex items-center justify-center opacity-0 scale-90 transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:opacity-100 group-hover:scale-100'
+                className='cinema-3d-z-md absolute inset-0 z-20 flex items-center justify-center opacity-0 scale-90 transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:opacity-100 group-hover:scale-100'
                 style={
                   {
                     WebkitUserSelect: 'none',

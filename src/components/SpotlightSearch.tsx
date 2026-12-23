@@ -10,6 +10,7 @@ import {
   History,
   Play,
   Search,
+  Shuffle,
   Sparkles,
   Trash2,
   Tv,
@@ -18,7 +19,7 @@ import {
 import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
-import { SPOTLIGHT_OPEN_EVENT } from '@/lib/cinema-events';
+import { openCinemaRoulette, SPOTLIGHT_OPEN_EVENT } from '@/lib/cinema-events';
 import type { Favorite, PlayRecord } from '@/lib/db.client';
 import {
   addSearchHistory,
@@ -662,12 +663,23 @@ export default function SpotlightSearch() {
                 </div>
               )}
 
-              {/* 快速直达分类 */}
+              {/* 快速直达分类 + 今晚看什么随心挑片 */}
               <div>
-                <div className='px-1 mb-2.5'>
+                <div className='flex items-center justify-between px-1 mb-2.5'>
                   <span className='text-[11px] font-semibold tracking-wider uppercase text-gray-400 dark:text-white/40'>
                     快速探索
                   </span>
+                  <button
+                    type='button'
+                    onClick={() => {
+                      closeModal();
+                      openCinemaRoulette();
+                    }}
+                    className='inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#E50914]/12 hover:bg-[#E50914]/22 border border-[#E50914]/30 text-[11px] font-semibold text-[#E50914] transition-colors'
+                  >
+                    <Shuffle className='w-3 h-3' />
+                    <span>今晚看什么 · 随机挑片</span>
+                  </button>
                 </div>
                 <div className='grid grid-cols-2 sm:grid-cols-4 gap-2'>
                   {[

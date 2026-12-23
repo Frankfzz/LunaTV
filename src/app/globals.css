@@ -17,7 +17,7 @@
   --foreground-rgb: 229, 229, 229;
   --netflix-bg: #141414;
   --netflix-surface: #181818;
-  --netflix-red: #E50914;
+  --netflix-red: #e50914;
   --netflix-red-hover: #f6121d;
 }
 
@@ -25,7 +25,8 @@ html.dark,
 html.dark body {
   background-color: #141414;
   color: #e5e5e5;
-  font-family: var(--font-inter), var(--font-noto-sc), -apple-system, BlinkMacSystemFont, sans-serif;
+  font-family: var(--font-inter), var(--font-noto-sc), -apple-system,
+    BlinkMacSystemFont, sans-serif;
 }
 
 /* 旗舰影院级斜向流光骨架屏 */
@@ -39,23 +40,13 @@ html.dark body {
 }
 
 .cinema-shimmer {
-  background: linear-gradient(
-    110deg,
-    #1c1c1c 25%,
-    #2a2a2a 37%,
-    #1c1c1c 63%
-  );
+  background: linear-gradient(110deg, #1c1c1c 25%, #2a2a2a 37%, #1c1c1c 63%);
   background-size: 200% 100%;
   animation: cinema-shimmer-sweep 1.6s ease-in-out infinite;
 }
 
 html:not(.dark) .cinema-shimmer {
-  background: linear-gradient(
-    110deg,
-    #e5e7eb 25%,
-    #f3f4f6 37%,
-    #e5e7eb 63%
-  );
+  background: linear-gradient(110deg, #e5e7eb 25%, #f3f4f6 37%, #e5e7eb 63%);
   background-size: 200% 100%;
   animation: cinema-shimmer-sweep 1.6s ease-in-out infinite;
 }
@@ -84,7 +75,7 @@ html:not(.dark) .cinema-shimmer {
 /* 电影巨幕慢镜头 Ken Burns 缓慢推拉呼吸感 */
 @keyframes ken-burns-slow {
   0% {
-    transform: scale(1.0);
+    transform: scale(1);
   }
   100% {
     transform: scale(1.07);
@@ -108,6 +99,147 @@ html:not(.dark) .cinema-shimmer {
 .animate-hero-progress {
   transform-origin: left center;
   animation: hero-progress-bar 8s linear forwards;
+}
+
+/* ==========================================================================
+ * 旗舰 Apple TV+ / VisionOS 3D 物理光影与空间景深系统
+ * ========================================================================== */
+
+.cinema-3d-card {
+  transform-style: preserve-3d;
+  will-change: transform;
+  transform: perspective(960px) rotateX(var(--rx, 0deg))
+    rotateY(var(--ry, 0deg)) translate3d(0, var(--ty, 0px), 0)
+    scale3d(var(--sc, 1), var(--sc, 1), 1);
+  transition: transform 0.55s cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 0.35s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.3s ease;
+}
+
+.cinema-3d-card[data-tilting='true'] {
+  transition: transform 0.12s cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 0.25s ease, border-color 0.25s ease;
+}
+
+/* 跟随光标的影院镜面扫光层（Specular Sheen） */
+.cinema-3d-glare {
+  pointer-events: none;
+  opacity: var(--glare-op, 0);
+  background: radial-gradient(
+    circle 260px at var(--gx, 50%) var(--gy, 50%),
+    rgba(255, 255, 255, 0.24) 0%,
+    rgba(255, 255, 255, 0.08) 38%,
+    rgba(255, 255, 255, 0) 72%
+  );
+  mix-blend-mode: screen;
+  transition: opacity 0.35s ease;
+}
+
+/* 卡片内部多层 Z 轴浮出景深 */
+.cinema-3d-z-sm {
+  transform: translateZ(16px);
+}
+
+.cinema-3d-z-md {
+  transform: translateZ(26px);
+}
+
+/* Hero 三层空间景深视差平面 */
+.cinema-hero-far {
+  transform: translate3d(
+      calc(var(--hero-x, 0) * -14px),
+      calc(var(--hero-y, 0) * -9px),
+      0
+    )
+    scale(1.045);
+  transition: transform 0.65s cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: transform;
+}
+
+.cinema-hero-mid {
+  transform: translate3d(
+    calc(var(--hero-x, 0) * -6px),
+    calc(var(--hero-y, 0) * -4px),
+    0
+  );
+  transition: transform 0.65s cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: transform;
+}
+
+.cinema-hero-near {
+  transform: translate3d(
+    calc(var(--hero-x, 0) * 9px),
+    calc(var(--hero-y, 0) * 5px),
+    0
+  );
+  transition: transform 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: transform;
+}
+
+/* 3D 蓝光画廊地面柔和倒影遮罩 */
+.cinema-reflection-mask {
+  -webkit-mask-image: linear-gradient(
+    to bottom,
+    rgba(0, 0, 0, 0.38) 0%,
+    rgba(0, 0, 0, 0.1) 42%,
+    transparent 88%
+  );
+  mask-image: linear-gradient(
+    to bottom,
+    rgba(0, 0, 0, 0.38) 0%,
+    rgba(0, 0, 0, 0.1) 42%,
+    transparent 88%
+  );
+}
+
+/* 登录页 3D 倾斜海报墙无限匀速纵移 */
+@keyframes cinema-wall-up {
+  0% {
+    transform: translate3d(0, 0, 0);
+  }
+  100% {
+    transform: translate3d(0, -50%, 0);
+  }
+}
+
+@keyframes cinema-wall-down {
+  0% {
+    transform: translate3d(0, -50%, 0);
+  }
+  100% {
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+.animate-cinema-wall-up {
+  animation: cinema-wall-up 44s linear infinite;
+  will-change: transform;
+}
+
+.animate-cinema-wall-down {
+  animation: cinema-wall-down 50s linear infinite;
+  will-change: transform;
+}
+
+/* VisionOS 影院熄灯空间浮屏 */
+.cinema-spatial-stage {
+  transform: perspective(1400px) translate3d(0, -4px, 28px) scale(1.018);
+  box-shadow: 0 40px 120px rgba(0, 0, 0, 0.95),
+    0 0 0 1px rgba(255, 255, 255, 0.14), 0 0 90px rgba(229, 9, 20, 0.14);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cinema-3d-card,
+  .cinema-hero-far,
+  .cinema-hero-mid,
+  .cinema-hero-near,
+  .cinema-spatial-stage {
+    transform: none !important;
+    transition: none !important;
+  }
+  .animate-cinema-wall-up,
+  .animate-cinema-wall-down {
+    animation: none !important;
+  }
 }
 
 html,

@@ -24,6 +24,7 @@ import { DoubanItem } from '@/lib/types';
 
 import CinemaFooter from '@/components/CinemaFooter';
 import ContinueWatching from '@/components/ContinueWatching';
+import CoverFlowShowcase from '@/components/CoverFlowShowcase';
 import HeroBanner from '@/components/HeroBanner';
 import PageLayout from '@/components/PageLayout';
 import ScrollableRow from '@/components/ScrollableRow';
@@ -325,6 +326,14 @@ function HomeClient() {
 
               {/* 继续观看 */}
               <ContinueWatching />
+
+              {/* 影院蓝光 3D 精选画廊（Cover Flow 立体展台 + 今晚看什么随心挑片） */}
+              <CoverFlowShowcase
+                topRatedMovies={topRatedMovies}
+                hotMovies={hotMovies}
+                hotTvShows={hotTvShows}
+                loading={loading}
+              />
 
               {/* 网飞招牌 TOP 10 榜单 */}
               <Top10Row

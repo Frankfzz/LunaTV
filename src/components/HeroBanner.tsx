@@ -3,7 +3,7 @@
 import he from 'he';
 import { ChevronLeft, ChevronRight, Info, Play, Star } from 'lucide-react';
 import { useRouter } from 'next/navigation';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 
 import { openQuickView } from '@/lib/cinema-events';
 import { getDoubanBackdrop, upgradeDoubanImageToHD } from '@/lib/douban.client';
@@ -48,6 +48,55 @@ export default function HeroBanner({
   const [activeIdx, setActiveIdx] = useState(0);
   const [isPaused, setIsPaused] = useState(false);
   const [backdropMap, setBackdropMap] = useState<Record<string, string>>({});
+  const sectionRef = useRef<HTMLElement | null>(null);
+  const parallaxRafRef = useRef<number | null>(null);
+  const finePointerRef = useRef(false);
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const fine = window.matchMedia(
+      '(hover: hover) and (pointer: fine)'
+    ).matches;
+    const reduced = window.matchMedia(
+      '(prefers-reduced-motion: reduce)'
+    ).matches;
+    finePointerRef.current = fine && !reduced;
+    return () => {
+      if (parallaxRafRef.current !== null) {
+        cancelAnimationFrame(parallaxRafRef.current);
+      }
+    };
+  }, []);
+
+  const handleHeroMouseMove = (e: React.MouseEvent<HTMLElement>) => {
+    if (!finePointerRef.current || !sectionRef.current) return;
+    const clientX = e.clientX;
+    const clientY = e.clientY;
+    if (parallaxRafRef.current !== null) {
+      cancelAnimationFrame(parallaxRafRef.current);
+    }
+    parallaxRafRef.current = requestAnimationFrame(() => {
+      const el = sectionRef.current;
+      if (!el) return;
+      const rect = el.getBoundingClientRect();
+      if (rect.width <= 0 || rect.height <= 0) return;
+      const nx = ((clientX - rect.left) / rect.width - 0.5) * 2;
+      const ny = ((clientY - rect.top) / rect.height - 0.5) * 2;
+      el.style.setProperty('--hero-x', nx.toFixed(3));
+      el.style.setProperty('--hero-y', ny.toFixed(3));
+    });
+  };
+
+  const resetHeroParallax = () => {
+    if (parallaxRafRef.current !== null) {
+      cancelAnimationFrame(parallaxRafRef.current);
+      parallaxRafRef.current = null;
+    }
+    const el = sectionRef.current;
+    if (!el) return;
+    el.style.setProperty('--hero-x', '0');
+    el.style.setProperty('--hero-y', '0');
+  };
 
   const featured = useMemo<HeroItem[]>(() => {
     const m = movies
@@ -141,12 +190,17 @@ export default function HeroBanner({
 
   return (
     <section
+      ref={sectionRef}
       className='relative w-full h-[68vh] sm:h-[80vh] min-h-[500px] max-h-[820px] overflow-hidden select-none bg-[#141414]'
       onMouseEnter={() => setIsPaused(true)}
-      onMouseLeave={() => setIsPaused(false)}
+      onMouseMove={handleHeroMouseMove}
+      onMouseLeave={() => {
+        setIsPaused(false);
+        resetHeroParallax();
+      }}
     >
-      {/* 全宽影院视觉舞台 */}
-      <div className='absolute inset-0 overflow-hidden'>
+      {/* 平面 1（远景层）：全宽影院视觉舞台，随光标微弱反向推轨视差 */}
+      <div className='cinema-hero-far absolute inset-0 overflow-hidden'>
         {hdWideStill ? (
           /* 真实 1600px 高清宽银幕电影剧照 + 慢镜头 Ken Burns 呼吸感 */
           /* eslint-disable-next-line @next/next/no-img-element */
@@ -184,9 +238,18 @@ export default function HeroBanner({
             </div>
           </>
         )}
+      </div>
 
-        {/* 极细胶片颗粒纹理，赋予暗部银幕质感 */}
-        <div className='absolute inset-0 cinema-grain pointer-events-none' />
+      {/* 平面 2（中景大气层）：柔和影院顶光束与极细胶片颗粒纹理 */}
+      <div className='cinema-hero-mid pointer-events-none absolute inset-0'>
+        <div
+          className='absolute -top-24 right-[18%] w-[520px] h-[420px] rounded-full opacity-25 blur-[120px]'
+          style={{
+            background:
+              'radial-gradient(circle, rgba(229,9,20,0.35) 0%, rgba(255,255,255,0.06) 45%, transparent 75%)',
+          }}
+        />
+        <div className='absolute inset-0 cinema-grain' />
       </div>
 
       {/* 多层精密影院暗角渐晕（保证顶栏、左侧文字与底部无缝过渡） */}
@@ -194,11 +257,11 @@ export default function HeroBanner({
       <div className='absolute inset-0 bg-gradient-to-r from-[#141414]/95 via-[#141414]/60 to-transparent sm:w-[70%]' />
       <div className='absolute inset-x-0 bottom-0 h-60 bg-gradient-to-t from-[#f5f5f5] via-[#141414]/82 to-transparent dark:from-[#141414] dark:via-[#141414]/85 dark:to-transparent' />
 
-      {/* 左下角电影级排版与操作区 */}
+      {/* 平面 3（前景主体层）：左下角电影级排版与操作区，轻微正向景深分离 */}
       <div className='relative z-20 h-full max-w-[1560px] mx-auto px-5 sm:px-14 flex flex-col justify-end pb-16 sm:pb-24'>
         <div
           key={backdropKey + '-content'}
-          className='max-w-xl lg:max-w-2xl space-y-3.5 sm:space-y-4 animate-cinema-fade'
+          className='cinema-hero-near max-w-xl lg:max-w-2xl space-y-3.5 sm:space-y-4 animate-cinema-fade'
         >
           {/* 红色精选徽标 + 英文副标 */}
           <div className='flex items-center gap-3'>

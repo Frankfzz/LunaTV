@@ -1832,12 +1832,18 @@ function PlayPageClient() {
 
   return (
     <PageLayout activePath='/play'>
-      {/* 影院熄灯全屏暗幕 */}
+      {/* VisionOS 影院熄灯全屏空间暗幕 */}
       {theaterLightsOff && (
         <div
           onClick={() => setTheaterLightsOff(false)}
-          className='fixed inset-0 bg-black/95 z-40 transition-opacity duration-300 cursor-pointer'
-        />
+          className='fixed inset-0 bg-black/95 backdrop-blur-md z-40 transition-opacity duration-500 cursor-pointer'
+        >
+          <div className='fixed bottom-6 left-1/2 -translate-x-1/2 z-50 pointer-events-none'>
+            <span className='inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-white/[0.08] border border-white/12 text-[11px] font-medium tracking-wider text-white/60 backdrop-blur-xl'>
+              空间影院模式 · 按 L 或点击空白处开灯
+            </span>
+          </div>
+        </div>
       )}
 
       <div className='max-w-[1600px] mx-auto w-full px-4 sm:px-8 lg:px-12 py-4 sm:py-6 space-y-5'>
@@ -1939,28 +1945,34 @@ function PlayPageClient() {
                 : 'lg:col-span-8 xl:col-span-9'
             }`}
           >
-            {/* 柔和影院氛围背光（仅暗色模式生效，极低性能开销） */}
+            {/* 柔和影院氛围背光 Ambilight（熄灯空间模式下柔和漫射绽放） */}
             {videoCover && (
               <div
                 aria-hidden='true'
-                className={`hidden dark:block pointer-events-none absolute -inset-4 rounded-3xl overflow-hidden transition-opacity duration-700 ${
-                  theaterLightsOff ? 'opacity-20 z-40' : 'opacity-30 z-0'
+                className={`hidden dark:block pointer-events-none absolute -inset-6 rounded-3xl overflow-hidden transition-all duration-700 ${
+                  theaterLightsOff
+                    ? 'opacity-45 scale-105 z-40'
+                    : 'opacity-30 scale-100 z-0'
                 }`}
               >
                 <img
                   src={processImageUrl(videoCover)}
                   alt=''
                   referrerPolicy='no-referrer'
-                  className='w-full h-full object-cover blur-3xl scale-110 saturate-150'
+                  className='w-full h-full object-cover blur-3xl scale-115 saturate-150'
                 />
               </div>
             )}
 
             <div
-              className={`relative w-full aspect-video rounded-xl overflow-hidden bg-black ring-1 ring-black/10 dark:ring-white/[0.08] shadow-[0_28px_90px_rgba(0,0,0,0.9)] transition-all duration-300 ${
-                theaterLightsOff ? 'z-50 ring-white/15' : 'z-10'
+              className={`relative w-full aspect-video rounded-xl overflow-hidden bg-black ring-1 ring-black/10 dark:ring-white/[0.08] shadow-[0_28px_90px_rgba(0,0,0,0.9)] transition-all duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+                theaterLightsOff ? 'z-50 cinema-spatial-stage' : 'z-10'
               }`}
             >
+              {/* 空间模式顶部极细玻璃高光边 */}
+              {theaterLightsOff && (
+                <div className='pointer-events-none absolute inset-x-0 top-0 h-px z-[510] bg-gradient-to-r from-transparent via-white/45 to-transparent' />
+              )}
               <div ref={artRef} className='w-full h-full bg-black' />
 
               {/* 左上角极简画内轻提示（如智能自动切源 / 熄灯提示） */}
