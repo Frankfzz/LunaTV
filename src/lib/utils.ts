@@ -4,10 +4,10 @@ import Hls from 'hls.js';
 
 function getDoubanImageProxyConfig(): {
   proxyType:
-  | 'server'
-  | 'cmliussss-cdn-tencent'
-  | 'cmliussss-cdn-ali'
-  | 'custom';
+    | 'server'
+    | 'cmliussss-cdn-tencent'
+    | 'cmliussss-cdn-ali'
+    | 'custom';
   proxyUrl: string;
 } {
   let doubanImageProxyType =
@@ -90,8 +90,17 @@ export async function getVideoResolutionFromM3u8(m3u8Url: string): Promise<{
           pingTime = performance.now() - pingStart; // 记录到失败为止的时间
         });
 
-      // 固定使用hls.js加载
-      const hls = new Hls();
+      // 轻量测速专用 HLS 配置：仅下载极小首片即刻释放，绝不多缓冲抢占主带宽
+      const hls = new Hls({
+        enableWorker: true,
+        maxBufferLength: 2,
+        maxMaxBufferLength: 4,
+        startFragPrefetch: false,
+        manifestLoadingTimeOut: 3000,
+        fragLoadingTimeOut: 3000,
+        manifestLoadingMaxRetry: 0,
+        fragLoadingMaxRetry: 0,
+      });
 
       // 统一的资源释放，重复调用安全
       let released = false;
@@ -110,7 +119,7 @@ export async function getVideoResolutionFromM3u8(m3u8Url: string): Promise<{
       const timeout = setTimeout(() => {
         cleanup();
         reject(new Error('Timeout loading video metadata'));
-      }, 4000);
+      }, 3200);
 
       video.onerror = () => {
         clearTimeout(timeout);
@@ -141,14 +150,14 @@ export async function getVideoResolutionFromM3u8(m3u8Url: string): Promise<{
               width >= 3840
                 ? '4K' // 4K: 3840x2160
                 : width >= 2560
-                  ? '2K' // 2K: 2560x1440
-                  : width >= 1920
-                    ? '1080p' // 1080p: 1920x1080
-                    : width >= 1280
-                      ? '720p' // 720p: 1280x720
-                      : width >= 854
-                        ? '480p'
-                        : 'SD'; // 480p: 854x480
+                ? '2K' // 2K: 2560x1440
+                : width >= 1920
+                ? '1080p' // 1080p: 1920x1080
+                : width >= 1280
+                ? '720p' // 720p: 1280x720
+                : width >= 854
+                ? '480p'
+                : 'SD'; // 480p: 854x480
 
             resolve({
               quality,
@@ -220,7 +229,8 @@ export async function getVideoResolutionFromM3u8(m3u8Url: string): Promise<{
     });
   } catch (error) {
     throw new Error(
-      `Error getting video resolution: ${error instanceof Error ? error.message : String(error)
+      `Error getting video resolution: ${
+        error instanceof Error ? error.message : String(error)
       }`
     );
   }

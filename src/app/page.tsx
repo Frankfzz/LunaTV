@@ -20,6 +20,7 @@ import {
   subscribeToDataUpdates,
 } from '@/lib/db.client';
 import { getDoubanCategories } from '@/lib/douban.client';
+import { readSwrCache, writeSwrCache } from '@/lib/swr-cache';
 import { DoubanItem } from '@/lib/types';
 
 import CinemaFooter from '@/components/CinemaFooter';
@@ -80,80 +81,122 @@ function HomeClient() {
   const [favoriteItems, setFavoriteItems] = useState<FavoriteItem[]>([]);
 
   useEffect(() => {
-    const fetchRecommendData = async () => {
-      try {
-        setLoading(true);
+    let cancelled = false;
+    const FRESH_MS = 25 * 60 * 1000; // 25 分钟内视为新鲜，免重复请求
 
-        // 并行获取热门电影、豆瓣高分电影、热门剧集、热门综艺和番剧日历
-        // 使用 allSettled 避免单个请求失败导致全部数据为空
-        const [
-          moviesRes,
-          topRatedRes,
-          tvShowsRes,
-          varietyShowsRes,
-          bangumiRes,
-        ] = await Promise.allSettled([
-          getDoubanCategories({
-            kind: 'movie',
-            category: '热门',
-            type: '全部',
-          }),
-          getDoubanCategories({
-            kind: 'movie',
-            category: '豆瓣高分',
-            type: '全部',
-          }),
-          getDoubanCategories({ kind: 'tv', category: 'tv', type: 'tv' }),
-          getDoubanCategories({ kind: 'tv', category: 'show', type: 'show' }),
-          GetBangumiCalendarData(),
-        ]);
+    // 1. 0ms 瞬时水合本地 SWR 缓存（刷新或从播放页返回即刻满屏呈现）
+    const cMovies = readSwrCache<DoubanItem[]>('home_hot_movies');
+    const cTopRated = readSwrCache<DoubanItem[]>('home_top_rated');
+    const cTv = readSwrCache<DoubanItem[]>('home_hot_tv');
+    const cVariety = readSwrCache<DoubanItem[]>('home_hot_variety');
+    const cBangumi = readSwrCache<BangumiCalendarData[]>('home_bangumi');
 
-        if (moviesRes.status === 'fulfilled' && moviesRes.value.code === 200) {
-          setHotMovies(moviesRes.value.list);
-        } else if (moviesRes.status === 'rejected') {
-          console.error('获取热门电影失败:', moviesRes.reason);
-        }
+    if (cMovies?.data?.length) setHotMovies(cMovies.data);
+    if (cTopRated?.data?.length) setTopRatedMovies(cTopRated.data);
+    if (cTv?.data?.length) setHotTvShows(cTv.data);
+    if (cVariety?.data?.length) setHotVarietyShows(cVariety.data);
+    if (cBangumi?.data?.length) setBangumiCalendarData(cBangumi.data);
 
-        if (
-          topRatedRes.status === 'fulfilled' &&
-          topRatedRes.value.code === 200
-        ) {
-          setTopRatedMovies(topRatedRes.value.list);
-        } else if (topRatedRes.status === 'rejected') {
-          console.error('获取豆瓣高分电影失败:', topRatedRes.reason);
-        }
+    const hasWarmHero = Boolean(cMovies?.data?.length || cTv?.data?.length);
+    if (hasWarmHero) {
+      setLoading(false);
+    } else {
+      setLoading(true);
+    }
 
-        if (
-          tvShowsRes.status === 'fulfilled' &&
-          tvShowsRes.value.code === 200
-        ) {
-          setHotTvShows(tvShowsRes.value.list);
-        } else if (tvShowsRes.status === 'rejected') {
-          console.error('获取热门剧集失败:', tvShowsRes.reason);
-        }
-
-        if (
-          varietyShowsRes.status === 'fulfilled' &&
-          varietyShowsRes.value.code === 200
-        ) {
-          setHotVarietyShows(varietyShowsRes.value.list);
-        } else if (varietyShowsRes.status === 'rejected') {
-          console.error('获取热门综艺失败:', varietyShowsRes.reason);
-        }
-
-        if (bangumiRes.status === 'fulfilled') {
-          setBangumiCalendarData(bangumiRes.value);
-        } else {
-          console.error('获取番剧日历失败:', bangumiRes.reason);
-        }
-      } catch (error) {
-        console.error('获取推荐数据失败:', error);
-      } finally {
+    // 2. 渐进式非阻塞拉取：各栏目独立渲染，绝不被最慢的接口（如 Bangumi）拖住整页
+    let heroUnlocked = hasWarmHero;
+    const unlockHero = () => {
+      if (!heroUnlocked && !cancelled) {
+        heroUnlocked = true;
         setLoading(false);
       }
     };
 
-    fetchRecommendData();
+    const tasks: Promise<unknown>[] = [];
+
+    if (!cMovies || cMovies.ageMs > FRESH_MS) {
+      tasks.push(
+        getDoubanCategories({ kind: 'movie', category: '热门', type: '全部' })
+          .then((res) => {
+            if (!cancelled && res.code === 200 && res.list?.length) {
+              setHotMovies(res.list);
+              writeSwrCache('home_hot_movies', res.list);
+              unlockHero();
+            }
+          })
+          .catch((err) => console.error('获取热门电影失败:', err))
+      );
+    }
+
+    if (!cTv || cTv.ageMs > FRESH_MS) {
+      tasks.push(
+        getDoubanCategories({ kind: 'tv', category: 'tv', type: 'tv' })
+          .then((res) => {
+            if (!cancelled && res.code === 200 && res.list?.length) {
+              setHotTvShows(res.list);
+              writeSwrCache('home_hot_tv', res.list);
+              unlockHero();
+            }
+          })
+          .catch((err) => console.error('获取热门剧集失败:', err))
+      );
+    }
+
+    if (!cTopRated || cTopRated.ageMs > FRESH_MS) {
+      tasks.push(
+        getDoubanCategories({
+          kind: 'movie',
+          category: '豆瓣高分',
+          type: '全部',
+        })
+          .then((res) => {
+            if (!cancelled && res.code === 200 && res.list?.length) {
+              setTopRatedMovies(res.list);
+              writeSwrCache('home_top_rated', res.list);
+            }
+          })
+          .catch((err) => console.error('获取豆瓣高分电影失败:', err))
+      );
+    }
+
+    if (!cVariety || cVariety.ageMs > FRESH_MS) {
+      tasks.push(
+        getDoubanCategories({ kind: 'tv', category: 'show', type: 'show' })
+          .then((res) => {
+            if (!cancelled && res.code === 200 && res.list?.length) {
+              setHotVarietyShows(res.list);
+              writeSwrCache('home_hot_variety', res.list);
+            }
+          })
+          .catch((err) => console.error('获取热门综艺失败:', err))
+      );
+    }
+
+    if (!cBangumi || cBangumi.ageMs > FRESH_MS) {
+      tasks.push(
+        GetBangumiCalendarData()
+          .then((list) => {
+            if (!cancelled && list?.length) {
+              setBangumiCalendarData(list);
+              writeSwrCache('home_bangumi', list);
+            }
+          })
+          .catch((err) => console.error('获取番剧日历失败:', err))
+      );
+    }
+
+    if (tasks.length === 0) {
+      setLoading(false);
+    } else {
+      Promise.allSettled(tasks).finally(() => {
+        if (!cancelled) setLoading(false);
+      });
+    }
+
+    return () => {
+      cancelled = true;
+    };
   }, []);
 
   // 处理收藏数据更新的函数
@@ -395,7 +438,7 @@ function HomeClient() {
 
               {/* 豆瓣高分口碑榜 */}
               {(loading || topRatedMovies.length > 0) && (
-                <section className='mb-10'>
+                <section className='mb-10 cinema-row-opt'>
                   <ScrollableRow
                     headerLeft={
                       <div className='flex items-center gap-2.5'>
@@ -454,7 +497,7 @@ function HomeClient() {
               />
 
               {/* 热门剧集 */}
-              <section className='mb-10'>
+              <section className='mb-10 cinema-row-opt'>
                 <ScrollableRow
                   headerLeft={
                     <div className='flex items-center gap-2.5'>
@@ -504,7 +547,7 @@ function HomeClient() {
               </section>
 
               {/* 每日新番放送 */}
-              <section className='mb-10'>
+              <section className='mb-10 cinema-row-opt'>
                 <ScrollableRow
                   headerLeft={
                     <div className='flex items-center gap-2.5'>
@@ -581,7 +624,7 @@ function HomeClient() {
               </section>
 
               {/* 热门综艺 */}
-              <section className='mb-10'>
+              <section className='mb-10 cinema-row-opt'>
                 <ScrollableRow
                   headerLeft={
                     <div className='flex items-center gap-2.5'>

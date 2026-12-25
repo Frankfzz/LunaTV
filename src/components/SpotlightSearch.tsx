@@ -29,7 +29,7 @@ import {
   getAllPlayRecords,
   getSearchHistory,
 } from '@/lib/db.client';
-import { upgradeDoubanImageToHD } from '@/lib/douban.client';
+import { getPosterCardUrl } from '@/lib/douban.client';
 import { processImageUrl } from '@/lib/utils';
 
 type SpotlightEntry =
@@ -457,9 +457,7 @@ export default function SpotlightSearch() {
                       <div className='w-8 h-11 rounded overflow-hidden bg-[#222226] flex-shrink-0 ring-1 ring-white/10'>
                         {/* eslint-disable-next-line @next/next/no-img-element */}
                         <img
-                          src={processImageUrl(
-                            upgradeDoubanImageToHD(rec.cover)
-                          )}
+                          src={processImageUrl(getPosterCardUrl(rec.cover))}
                           alt={titleText}
                           referrerPolicy='no-referrer'
                           className='w-full h-full object-cover'
@@ -499,9 +497,7 @@ export default function SpotlightSearch() {
                       <div className='w-8 h-11 rounded overflow-hidden bg-[#222226] flex-shrink-0 ring-1 ring-white/10'>
                         {/* eslint-disable-next-line @next/next/no-img-element */}
                         <img
-                          src={processImageUrl(
-                            upgradeDoubanImageToHD(fav.cover)
-                          )}
+                          src={processImageUrl(getPosterCardUrl(fav.cover))}
                           alt={titleText}
                           referrerPolicy='no-referrer'
                           className='w-full h-full object-cover'
@@ -625,9 +621,7 @@ export default function SpotlightSearch() {
                           <div className='w-9 h-12 rounded-md overflow-hidden bg-[#222226] flex-shrink-0 ring-1 ring-white/10'>
                             {/* eslint-disable-next-line @next/next/no-img-element */}
                             <img
-                              src={processImageUrl(
-                                upgradeDoubanImageToHD(rec.cover)
-                              )}
+                              src={processImageUrl(getPosterCardUrl(rec.cover))}
                               alt={titleText}
                               referrerPolicy='no-referrer'
                               className='w-full h-full object-cover'

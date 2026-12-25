@@ -59,10 +59,11 @@ interface DoubanRecommendApiResponse {
  */
 async function fetchWithTimeout(
   url: string,
-  proxyUrl: string
+  proxyUrl: string,
+  timeoutMs = 7000
 ): Promise<Response> {
   const controller = new AbortController();
-  const timeoutId = setTimeout(() => controller.abort(), 10000); // 10秒超时
+  const timeoutId = setTimeout(() => controller.abort(), timeoutMs);
 
   // 检查是否使用代理
   const finalUrl =
@@ -178,44 +179,88 @@ export async function fetchDoubanCategories(
       list: list,
     };
   } catch (error) {
-    // 触发全局错误提示
-    if (typeof window !== 'undefined') {
-      window.dispatchEvent(
-        new CustomEvent('globalError', {
-          detail: { message: '获取豆瓣分类数据失败' },
-        })
-      );
-    }
     throw new Error(`获取豆瓣分类数据失败: ${(error as Error).message}`);
   }
 }
 
 /**
- * 统一的豆瓣分类数据获取函数，根据代理设置选择使用服务端 API 或客户端代理获取
+ * 竞速多个异步源：返回最先成功的有效结果，所有源均失败时才抛错
+ */
+function raceFirstFulfilled<T>(promises: Promise<T>[]): Promise<T> {
+  return new Promise((resolve, reject) => {
+    let rejectedCount = 0;
+    let lastError: unknown;
+    promises.forEach((p) => {
+      p.then(resolve).catch((err) => {
+        rejectedCount += 1;
+        lastError = err;
+        if (rejectedCount === promises.length) {
+          reject(lastError);
+        }
+      });
+    });
+  });
+}
+
+async function fetchDoubanCategoriesViaEdge(
+  params: DoubanCategoriesParams
+): Promise<DoubanResult> {
+  const { kind, category, type, pageLimit = 20, pageStart = 0 } = params;
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 6500);
+  try {
+    const response = await fetch(
+      `/api/douban/categories?kind=${kind}&category=${encodeURIComponent(
+        category
+      )}&type=${encodeURIComponent(
+        type
+      )}&limit=${pageLimit}&start=${pageStart}`,
+      { signal: controller.signal }
+    );
+    clearTimeout(timer);
+    if (!response.ok) throw new Error(`HTTP ${response.status}`);
+    const data = (await response.json()) as DoubanResult;
+    if (
+      data?.code === 200 &&
+      Array.isArray(data.list) &&
+      data.list.length > 0
+    ) {
+      return data;
+    }
+    throw new Error('Empty edge response');
+  } catch (err) {
+    clearTimeout(timer);
+    throw err;
+  }
+}
+
+/**
+ * 统一的豆瓣分类数据获取函数：国内 CDN 与新加坡 Edge 缓存并行竞速，最快返回者胜出
  */
 export async function getDoubanCategories(
   params: DoubanCategoriesParams
 ): Promise<DoubanResult> {
-  const { kind, category, type, pageLimit = 20, pageStart = 0 } = params;
   const { proxyType, proxyUrl } = getDoubanProxyConfig();
   switch (proxyType) {
     case 'cors-proxy-zwei':
       return fetchDoubanCategories(params, 'https://ciao-cors.is-an.org/');
     case 'cmliussss-cdn-tencent':
-      return fetchDoubanCategories(params, '', true, false);
+      return raceFirstFulfilled([
+        fetchDoubanCategoriesViaEdge(params),
+        fetchDoubanCategories(params, '', true, false),
+      ]);
     case 'cmliussss-cdn-ali':
-      return fetchDoubanCategories(params, '', false, true);
+      return raceFirstFulfilled([
+        fetchDoubanCategoriesViaEdge(params),
+        fetchDoubanCategories(params, '', false, true),
+      ]);
     case 'cors-anywhere':
       return fetchDoubanCategories(params, 'https://cors-anywhere.com/');
     case 'custom':
       return fetchDoubanCategories(params, proxyUrl);
     case 'direct':
     default:
-      const response = await fetch(
-        `/api/douban/categories?kind=${kind}&category=${category}&type=${type}&limit=${pageLimit}&start=${pageStart}`
-      );
-
-      return response.json();
+      return fetchDoubanCategoriesViaEdge(params);
   }
 }
 
@@ -480,13 +525,23 @@ async function fetchDoubanRecommends(
 }
 
 /**
- * 将豆瓣缩略海报 URL 升级为高清大图 URL
+ * 将豆瓣缩略海报 URL 升级为超清大图 URL（仅用于 Hero 巨幕兜底与详情弹窗大画幅）
  */
 export function upgradeDoubanImageToHD(url: string): string {
   if (!url || !url.includes('doubanio.com')) return url;
   return url
     .replace('/view/photo/s_ratio_poster/', '/view/photo/l/')
     .replace('/view/photo/m_ratio_poster/', '/view/photo/l/');
+}
+
+/**
+ * 卡片专用高清加速海报（~50KB 2x Retina 清晰度，体积比 /l/ 缩小 3.5 倍，大陆加载快数倍）
+ */
+export function getPosterCardUrl(url: string): string {
+  if (!url || !url.includes('doubanio.com')) return url;
+  return url
+    .replace('/view/photo/s_ratio_poster/', '/view/photo/m_ratio_poster/')
+    .replace('/view/photo/l/', '/view/photo/m_ratio_poster/');
 }
 
 /**

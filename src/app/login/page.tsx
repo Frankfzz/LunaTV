@@ -6,10 +6,7 @@ import { AlertCircle, CheckCircle, Lock, User } from 'lucide-react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Suspense, useEffect, useMemo, useState } from 'react';
 
-import {
-  getDoubanCategories,
-  upgradeDoubanImageToHD,
-} from '@/lib/douban.client';
+import { getDoubanCategories, getPosterCardUrl } from '@/lib/douban.client';
 import { processImageUrl } from '@/lib/utils';
 import { CURRENT_VERSION } from '@/lib/version';
 import { checkForUpdates, UpdateStatus } from '@/lib/version_check';
@@ -85,15 +82,9 @@ function LoginPosterWall3D() {
         kind: 'movie',
         category: '热门',
         type: '全部',
-        pageLimit: 20,
-      }),
-      getDoubanCategories({
-        kind: 'movie',
-        category: '豆瓣高分',
-        type: '全部',
         pageLimit: 15,
       }),
-    ]).then(([hotRes, topRes]) => {
+    ]).then(([hotRes]) => {
       if (cancelled) return;
       const urls: string[] = [];
       const seen = new Set<string>();
@@ -102,13 +93,12 @@ function LoginPosterWall3D() {
         list.forEach((item) => {
           if (item.poster && !seen.has(item.poster)) {
             seen.add(item.poster);
-            urls.push(processImageUrl(upgradeDoubanImageToHD(item.poster)));
+            urls.push(processImageUrl(getPosterCardUrl(item.poster)));
           }
         });
       };
       if (hotRes.status === 'fulfilled') pushList(hotRes.value.list);
-      if (topRes.status === 'fulfilled') pushList(topRes.value.list);
-      if (urls.length > 0) setPosters(urls.slice(0, 30));
+      if (urls.length > 0) setPosters(urls.slice(0, 15));
     });
     return () => {
       cancelled = true;

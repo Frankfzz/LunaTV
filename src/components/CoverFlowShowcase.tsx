@@ -13,7 +13,7 @@ import { useRouter } from 'next/navigation';
 import { useCallback, useMemo, useRef, useState } from 'react';
 
 import { openQuickView, QuickViewPayload } from '@/lib/cinema-events';
-import { upgradeDoubanImageToHD } from '@/lib/douban.client';
+import { getPosterCardUrl } from '@/lib/douban.client';
 import { DoubanItem } from '@/lib/types';
 import { processImageUrl } from '@/lib/utils';
 
@@ -131,7 +131,7 @@ export default function CoverFlowShowcase({
 
   const active = items[safeIdx];
   const activeTitle = he.decode(active.title || '');
-  const activePoster = processImageUrl(upgradeDoubanImageToHD(active.poster));
+  const activePoster = processImageUrl(getPosterCardUrl(active.poster));
 
   const handlePlay = (item: ShowcaseItem) => {
     const title = he.decode(item.title || '');
@@ -190,8 +190,9 @@ export default function CoverFlowShowcase({
             key={active.id + '-aura'}
             src={activePoster}
             alt=''
+            decoding='async'
             referrerPolicy='no-referrer'
-            className='w-full h-full object-cover scale-150 blur-[90px] opacity-25 saturate-150 transition-all duration-700'
+            className='w-full h-full object-cover scale-125 blur-3xl opacity-22 saturate-150 transition-all duration-700'
           />
           {/* 顶部影院画廊聚光灯锥 */}
           <div
@@ -284,9 +285,7 @@ export default function CoverFlowShowcase({
 
             const isCenter = offset === 0;
             const sign = offset === 0 ? 0 : offset > 0 ? 1 : -1;
-            const posterUrl = processImageUrl(
-              upgradeDoubanImageToHD(item.poster)
-            );
+            const posterUrl = processImageUrl(getPosterCardUrl(item.poster));
             const decodedTitle = he.decode(item.title || '');
 
             // 响应式横向位移（clamp 自适应手机与宽屏桌面黄金透视比例）

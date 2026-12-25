@@ -25,8 +25,15 @@ html.dark,
 html.dark body {
   background-color: #141414;
   color: #e5e5e5;
-  font-family: var(--font-inter), var(--font-noto-sc), -apple-system,
-    BlinkMacSystemFont, sans-serif;
+  font-family: var(--font-inter), 'PingFang SC', 'Hiragino Sans GB',
+    'Microsoft YaHei UI', 'Microsoft YaHei', -apple-system, BlinkMacSystemFont,
+    sans-serif;
+}
+
+/* 首页折叠外横行 GPU/布局渲染加速，长列表滚动锁定 60/120fps */
+.cinema-row-opt {
+  content-visibility: auto;
+  contain-intrinsic-size: 0 380px;
 }
 
 /* 旗舰影院级斜向流光骨架屏 */

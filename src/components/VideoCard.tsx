@@ -30,6 +30,7 @@ import {
   saveFavorite,
   subscribeToDataUpdates,
 } from '@/lib/db.client';
+import { getPosterCardUrl } from '@/lib/douban.client';
 import { processImageUrl } from '@/lib/utils';
 import { useCinemaTilt } from '@/hooks/useCinemaTilt';
 import { useLongPress } from '@/hooks/useLongPress';
@@ -664,7 +665,7 @@ const VideoCard = forwardRef<VideoCardHandle, VideoCardProps>(
             {!isLoading && <ImagePlaceholder aspectRatio='aspect-[2/3]' />}
             {/* 图片 */}
             <Image
-              src={processImageUrl(actualPoster)}
+              src={processImageUrl(getPosterCardUrl(actualPoster))}
               alt={actualTitle}
               fill
               className={origin === 'live' ? 'object-contain' : 'object-cover'}
@@ -677,7 +678,7 @@ const VideoCard = forwardRef<VideoCardHandle, VideoCardProps>(
                 if (!img.dataset.retried) {
                   img.dataset.retried = 'true';
                   setTimeout(() => {
-                    img.src = processImageUrl(actualPoster);
+                    img.src = processImageUrl(getPosterCardUrl(actualPoster));
                   }, 2000);
                 }
               }}

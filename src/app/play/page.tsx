@@ -1415,12 +1415,23 @@ function PlayPageClient() {
               debug: false, // 关闭日志
               enableWorker: true, // WebWorker 解码，降低主线程压力
               lowLatencyMode: false, // 点播无需低延迟，关闭后缓冲更充足，弱网下不易卡顿
+              startFragPrefetch: true, // 提前预取下一分片，显著减少弱网衔接卡顿
 
               /* 缓冲/内存相关 */
               maxBufferLength: 60, // 前向缓冲最大 60s，出网带宽小的源可提前缓冲，减少卡顿
               maxMaxBufferLength: 120, // 网络较差时允许缓冲区扩大到 120s
               backBufferLength: 30, // 仅保留 30s 已播放内容，避免内存占用
               maxBufferSize: 100 * 1000 * 1000, // 约 100MB，超出后触发清理
+
+              /* 大陆弱网容错与微卡顿自动跨越 */
+              manifestLoadingTimeOut: 10000,
+              manifestLoadingMaxRetry: 3,
+              fragLoadingTimeOut: 15000,
+              fragLoadingMaxRetry: 4,
+              fragLoadingRetryDelay: 600,
+              nudgeOffset: 0.2,
+              nudgeMaxRetry: 5,
+              highBufferWatchdogPeriod: 2,
 
               /* 自定义loader */
               loader: blockAdEnabledRef.current
@@ -2072,6 +2083,7 @@ function PlayPageClient() {
                   sourceSearchLoading={sourceSearchLoading}
                   sourceSearchError={sourceSearchError}
                   precomputedVideoInfo={precomputedVideoInfo}
+                  isMainPlayerReady={!loading && !isVideoLoading}
                 />
               </div>
             </div>

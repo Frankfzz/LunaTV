@@ -114,12 +114,16 @@ export default function HeroBanner({
     return mixed.slice(0, 6);
   }, [movies, tvShows]);
 
-  // 并行拉取 6 部精选影片的真实 1600px 宽屏电影剧照
+  // 按需优先拉取当前帧 1600px 宽屏剧照，空闲后仅预取下一帧（避免首屏 6 路并发抢占带宽）
   useEffect(() => {
     if (featured.length === 0) return;
     let cancelled = false;
+    const count = featured.length;
+    const currIdx = activeIdx % count;
+    const curr = featured[currIdx];
+    const next = featured[(currIdx + 1) % count];
 
-    featured.forEach((item) => {
+    const fetchOne = (item: HeroItem) => {
       const key = `${item.kind}_${item.id}`;
       getDoubanBackdrop(item.id, item.kind).then((url) => {
         if (!cancelled && url) {
@@ -128,12 +132,24 @@ export default function HeroBanner({
           );
         }
       });
-    });
+    };
+
+    // 当前主图立即加载
+    fetchOne(curr);
+
+    // 下一张剧照在首屏稳定后 900ms 静默预热
+    const prefetchTimer =
+      count > 1
+        ? setTimeout(() => {
+            if (!cancelled) fetchOne(next);
+          }, 900)
+        : null;
 
     return () => {
       cancelled = true;
+      if (prefetchTimer) clearTimeout(prefetchTimer);
     };
-  }, [featured]);
+  }, [featured, activeIdx]);
 
   // 自动轮播（8s，悬停暂停）
   useEffect(() => {
@@ -208,6 +224,8 @@ export default function HeroBanner({
             key={backdropKey + '-still'}
             src={hdWideStill}
             alt={titleText}
+            fetchPriority='high'
+            decoding='async'
             referrerPolicy='no-referrer'
             className='w-full h-full object-cover object-[center_28%] animate-ken-burns transition-opacity duration-700'
           />

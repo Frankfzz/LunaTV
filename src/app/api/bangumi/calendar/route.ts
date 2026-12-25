@@ -6,7 +6,7 @@ export const runtime = 'nodejs';
 
 export async function GET() {
   const controller = new AbortController();
-  const timeoutId = setTimeout(() => controller.abort(), 10000);
+  const timeoutId = setTimeout(() => controller.abort(), 6000);
 
   try {
     const response = await fetch('https://api.bgm.tv/calendar', {
@@ -24,13 +24,13 @@ export async function GET() {
     }
 
     const data = await response.json();
-    const cacheTime = await getCacheTime();
+    const cacheTime = Math.max(3600, await getCacheTime());
 
     return NextResponse.json(data, {
       headers: {
-        'Cache-Control': `public, max-age=${cacheTime}, s-maxage=${cacheTime}`,
-        'CDN-Cache-Control': `public, s-maxage=${cacheTime}`,
-        'Vercel-CDN-Cache-Control': `public, s-maxage=${cacheTime}`,
+        'Cache-Control': `public, max-age=1800, s-maxage=${cacheTime}, stale-while-revalidate=86400`,
+        'CDN-Cache-Control': `public, s-maxage=${cacheTime}, stale-while-revalidate=86400`,
+        'Vercel-CDN-Cache-Control': `public, s-maxage=${cacheTime}, stale-while-revalidate=86400`,
       },
     });
   } catch (error) {

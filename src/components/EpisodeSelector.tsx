@@ -68,6 +68,8 @@ interface EpisodeSelectorProps {
   sourceSearchError?: string | null;
   /** 预计算的测速结果，避免重复测速 */
   precomputedVideoInfo?: Map<string, VideoInfo>;
+  /** 主播放器是否已完成首帧缓冲，避免测速抢占主播放带宽导致卡顿 */
+  isMainPlayerReady?: boolean;
 }
 
 /**
@@ -87,6 +89,7 @@ const EpisodeSelector: React.FC<EpisodeSelectorProps> = ({
   sourceSearchLoading = false,
   sourceSearchError = null,
   precomputedVideoInfo,
+  isMainPlayerReady = true,
 }) => {
   const router = useRouter();
   const pageCount = Math.ceil(totalEpisodes / episodesPerPage);
@@ -216,35 +219,49 @@ const EpisodeSelector: React.FC<EpisodeSelectorProps> = ({
     return true;
   });
 
-  // 当切换到换源tab并且有源数据时，异步获取视频信息 - 移除 attemptedSources 依赖避免循环触发
+  // 当切换到换源tab且主播放器已完成首帧缓冲后，低并发温和测速（绝不与主播放器争抢带宽）
   useEffect(() => {
-    const fetchVideoInfosInBatches = async () => {
-      if (
-        !optimizationEnabled || // 若关闭测速则直接退出
-        activeTab !== 'sources' ||
-        availableSources.length === 0
-      )
-        return;
+    if (
+      !optimizationEnabled ||
+      !isMainPlayerReady ||
+      activeTab !== 'sources' ||
+      availableSources.length === 0
+    ) {
+      return;
+    }
 
-      // 筛选出尚未测速的播放源
-      const pendingSources = availableSources.filter((source) => {
-        const sourceKey = `${source.source}-${source.id}`;
-        return !attemptedSourcesRef.current.has(sourceKey);
-      });
+    let cancelled = false;
+    const startTimer = setTimeout(async () => {
+      if (cancelled) return;
+      const pendingSources = availableSources
+        .filter((source) => {
+          const sourceKey = `${source.source}-${source.id}`;
+          return !attemptedSourcesRef.current.has(sourceKey);
+        })
+        .slice(0, 10);
 
       if (pendingSources.length === 0) return;
 
-      const batchSize = Math.ceil(pendingSources.length / 2);
-
-      for (let start = 0; start < pendingSources.length; start += batchSize) {
-        const batch = pendingSources.slice(start, start + batchSize);
+      // 严格限制并发为 2，避免占满国内带宽造成主画面卡顿
+      const concurrency = 2;
+      for (let start = 0; start < pendingSources.length; start += concurrency) {
+        if (cancelled) break;
+        const batch = pendingSources.slice(start, start + concurrency);
         await Promise.all(batch.map(getVideoInfo));
       }
-    };
+    }, 600);
 
-    fetchVideoInfosInBatches();
-    // 依赖项保持与之前一致
-  }, [activeTab, availableSources, getVideoInfo, optimizationEnabled]);
+    return () => {
+      cancelled = true;
+      clearTimeout(startTimer);
+    };
+  }, [
+    activeTab,
+    availableSources,
+    getVideoInfo,
+    optimizationEnabled,
+    isMainPlayerReady,
+  ]);
 
   // 升序分页标签
   const categoriesAsc = useMemo(() => {

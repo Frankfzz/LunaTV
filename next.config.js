@@ -8,7 +8,9 @@ const nextConfig = {
   },
 
   reactStrictMode: false,
-  swcMinify: false,
+  swcMinify: true,
+  compress: true,
+  poweredByHeader: false,
 
   experimental: {
     instrumentationHook: process.env.NODE_ENV === 'production',

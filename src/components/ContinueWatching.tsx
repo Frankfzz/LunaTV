@@ -13,7 +13,7 @@ import {
   getAllPlayRecords,
   subscribeToDataUpdates,
 } from '@/lib/db.client';
-import { upgradeDoubanImageToHD } from '@/lib/douban.client';
+import { getPosterCardUrl } from '@/lib/douban.client';
 import { processImageUrl } from '@/lib/utils';
 
 import ScrollableRow from '@/components/ScrollableRow';
@@ -183,9 +183,7 @@ export default function ContinueWatching({ className }: ContinueWatchingProps) {
                 record.play_time,
                 record.total_time
               );
-              const posterUrl = processImageUrl(
-                upgradeDoubanImageToHD(record.cover)
-              );
+              const posterUrl = processImageUrl(getPosterCardUrl(record.cover));
               const titleText = he.decode(record.title || '');
               return (
                 <div

@@ -1,7 +1,7 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
 import type { Metadata, Viewport } from 'next';
-import { Inter, Noto_Sans_SC } from 'next/font/google';
+import { Inter } from 'next/font/google';
 
 import './globals.css';
 
@@ -11,11 +11,9 @@ import { GlobalErrorIndicator } from '../components/GlobalErrorIndicator';
 import { SiteProvider } from '../components/SiteProvider';
 import { ThemeProvider } from '../components/ThemeProvider';
 
-const inter = Inter({ subsets: ['latin'], variable: '--font-inter' });
-const notoSansSC = Noto_Sans_SC({
+const inter = Inter({
   subsets: ['latin'],
-  weight: ['400', '500', '700', '900'],
-  variable: '--font-noto-sc',
+  variable: '--font-inter',
   display: 'swap',
 });
 export const dynamic = 'force-dynamic';
@@ -52,7 +50,8 @@ export default async function RootLayout({
     process.env.ANNOUNCEMENT ||
     '本网站仅提供影视信息搜索服务，所有内容均来自第三方网站。本站不存储任何视频资源，不对任何内容的准确性、合法性、完整性负责。';
 
-  let doubanProxyType = process.env.NEXT_PUBLIC_DOUBAN_PROXY_TYPE || 'cmliussss-cdn-tencent';
+  let doubanProxyType =
+    process.env.NEXT_PUBLIC_DOUBAN_PROXY_TYPE || 'cmliussss-cdn-tencent';
   let doubanProxy = process.env.NEXT_PUBLIC_DOUBAN_PROXY || '';
   let doubanImageProxyType =
     process.env.NEXT_PUBLIC_DOUBAN_IMAGE_PROXY_TYPE || 'cmliussss-cdn-tencent';
@@ -107,6 +106,18 @@ export default async function RootLayout({
           name='viewport'
           content='width=device-width, initial-scale=1.0, viewport-fit=cover'
         />
+        <link rel='dns-prefetch' href='https://img.doubanio.cmliussss.net' />
+        <link
+          rel='preconnect'
+          href='https://img.doubanio.cmliussss.net'
+          crossOrigin='anonymous'
+        />
+        <link rel='dns-prefetch' href='https://m.douban.cmliussss.net' />
+        <link
+          rel='preconnect'
+          href='https://m.douban.cmliussss.net'
+          crossOrigin='anonymous'
+        />
         <link rel='apple-touch-icon' href='/icons/icon-192x192.png' />
         {/* 将配置序列化后直接写入脚本，浏览器端可通过 window.RUNTIME_CONFIG 获取 */}
         {/* eslint-disable-next-line @next/next/no-sync-scripts */}
@@ -121,7 +132,7 @@ export default async function RootLayout({
         />
       </head>
       <body
-        className={`${inter.variable} ${notoSansSC.variable} font-sans min-h-screen bg-[#f5f5f5] text-gray-900 dark:bg-[#141414] dark:text-[#e5e5e5] antialiased selection:bg-[#E50914] selection:text-white`}
+        className={`${inter.variable} font-sans min-h-screen bg-[#f5f5f5] text-gray-900 dark:bg-[#141414] dark:text-[#e5e5e5] antialiased selection:bg-[#E50914] selection:text-white`}
       >
         <ThemeProvider
           attribute='class'

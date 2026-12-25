@@ -67,13 +67,14 @@ export async function GET(request: Request) {
     // 调用豆瓣 API
     const doubanData = await fetchDoubanData<DoubanCategoryApiResponse>(target);
 
-    // 转换数据格式
+    // 转换数据格式（保留完整 card_subtitle 供 Hero / 详情展示）
     const list: DoubanItem[] = doubanData.items.map((item) => ({
       id: item.id,
       title: item.title,
       poster: item.pic?.normal || item.pic?.large || '',
       rate: item.rating?.value ? item.rating.value.toFixed(1) : '',
       year: item.card_subtitle?.match(/(\d{4})/)?.[1] || '',
+      subtitle: item.card_subtitle || '',
     }));
 
     const response: DoubanResult = {
@@ -82,12 +83,12 @@ export async function GET(request: Request) {
       list: list,
     };
 
-    const cacheTime = await getCacheTime();
+    const cacheTime = Math.max(1800, await getCacheTime());
     return NextResponse.json(response, {
       headers: {
-        'Cache-Control': `public, max-age=${cacheTime}, s-maxage=${cacheTime}`,
-        'CDN-Cache-Control': `public, s-maxage=${cacheTime}`,
-        'Vercel-CDN-Cache-Control': `public, s-maxage=${cacheTime}`,
+        'Cache-Control': `public, max-age=600, s-maxage=${cacheTime}, stale-while-revalidate=86400`,
+        'CDN-Cache-Control': `public, s-maxage=${cacheTime}, stale-while-revalidate=86400`,
+        'Vercel-CDN-Cache-Control': `public, s-maxage=${cacheTime}, stale-while-revalidate=86400`,
         'Netlify-Vary': 'query',
       },
     });

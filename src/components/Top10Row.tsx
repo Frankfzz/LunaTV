@@ -5,7 +5,7 @@ import { Info, Play } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 
 import { openQuickView } from '@/lib/cinema-events';
-import { upgradeDoubanImageToHD } from '@/lib/douban.client';
+import { getPosterCardUrl } from '@/lib/douban.client';
 import { DoubanItem } from '@/lib/types';
 import { processImageUrl } from '@/lib/utils';
 import { useCinemaTilt } from '@/hooks/useCinemaTilt';
@@ -81,9 +81,10 @@ function Top10Card({
       >
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
-          src={processImageUrl(upgradeDoubanImageToHD(item.poster))}
+          src={processImageUrl(getPosterCardUrl(item.poster))}
           alt={decodedTitle}
           loading='lazy'
+          decoding='async'
           referrerPolicy='no-referrer'
           className='w-full h-full object-cover'
         />
